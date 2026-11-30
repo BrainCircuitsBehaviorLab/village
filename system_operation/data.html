@@ -447,10 +447,20 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="../api_generated/village.scripts.error_queue.html">error_queue</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../api_generated/village.scripts.global_csv_for_subject.html">global_csv_for_subject</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="../api_generated/village.scripts.global_csv_for_subject.main.html">main</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.scripts.global_csv_for_subject.order_subject_columns.html">order_subject_columns</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.scripts.global_csv_for_subject.session_datetime.html">session_datetime</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../api_generated/village.scripts.log.html">log</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="../api_generated/village.scripts.log.Log.html">Log</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.scripts.multi_box_sync.html">multi_box_sync</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.scripts.multi_box_sync.deleted_sessions_of_all_boxes.html">deleted_sessions_of_all_boxes</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.scripts.multi_box_sync.mirror_directory.html">mirror_directory</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.scripts.multi_box_sync.run_pass.html">run_pass</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.scripts.multi_box_sync.Destination.html">Destination</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.scripts.multi_box_sync.PassResult.html">PassResult</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="../api_generated/village.scripts.parse_bpod_messages.html">parse_bpod_messages</a><ul>
@@ -534,6 +544,7 @@ data-aria-dark="Switch to auto color mode">
 </li>
 <li><a class="reference internal" href="#frame-annotations-on-screen-overlays">Frame Annotations &amp; On-Screen Overlays</a></li>
 <li><a class="reference internal" href="#how-the-data-files-drive-automated-training">How the Data Files Drive Automated Training</a></li>
+<li><a class="reference internal" href="#projects-used-in-several-boxes">Projects Used in Several Boxes</a></li>
 </ul>
 </div></div>
   </aside>
@@ -826,7 +837,7 @@ as this makes them directly accessible in the <code class="docutils literal notr
 <p>In addition to the per-session files, a persistent history file is maintained in each
 subject’s directory:</p>
 <ul class="simple">
-<li><p><strong><code class="docutils literal notranslate"><span class="pre">{subject}.csv</span></code></strong>: Compiles every historical session completed by that animal. New session rows are appended each time a session ends. It has the same columns as the processed session files, plus a <code class="docutils literal notranslate"><span class="pre">session</span></code> column that numbers the sessions of the subject, and it begins with <code class="docutils literal notranslate"><span class="pre">session</span></code>, <code class="docutils literal notranslate"><span class="pre">date</span></code>, <code class="docutils literal notranslate"><span class="pre">trial</span></code>, <code class="docutils literal notranslate"><span class="pre">subject</span></code>, <code class="docutils literal notranslate"><span class="pre">task</span></code>, <code class="docutils literal notranslate"><span class="pre">system_name</span></code>, <code class="docutils literal notranslate"><span class="pre">run_mode</span></code>. This aggregate dataset is essential for adaptive automated training (<code class="docutils literal notranslate"><span class="pre">training_protocol.py</span></code>), allowing the system to evaluate progression milestones — for example, verifying whether an animal achieved &gt;80% accuracy over its last three sessions before advancing to the next training stage.</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">{subject}.csv</span></code></strong>: Compiles every historical session completed by that animal. New session rows are appended each time a session ends. It has the same columns as the processed session files, plus a <code class="docutils literal notranslate"><span class="pre">session</span></code> column that numbers the sessions of the subject, and it begins with <code class="docutils literal notranslate"><span class="pre">session</span></code>, <code class="docutils literal notranslate"><span class="pre">date</span></code>, <code class="docutils literal notranslate"><span class="pre">trial</span></code>, <code class="docutils literal notranslate"><span class="pre">subject</span></code>, <code class="docutils literal notranslate"><span class="pre">task</span></code>, <code class="docutils literal notranslate"><span class="pre">system_name</span></code>, <code class="docutils literal notranslate"><span class="pre">run_mode</span></code>, followed by the other columns in alphabetical order. When a session is deleted in <code class="docutils literal notranslate"><span class="pre">DATA</span></code>, the file is rebuilt from the other sessions (it is removed if no session is left). This aggregate dataset is essential for adaptive automated training (<code class="docutils literal notranslate"><span class="pre">training_protocol.py</span></code>), allowing the system to evaluate progression milestones — for example, verifying whether an animal achieved &gt;80% accuracy over its last three sessions before advancing to the next training stage.</p></li>
 </ul>
 </section>
 </section>
@@ -983,6 +994,50 @@ and analyzes the animal’s historical performance trends from <code class="docu
 writes them back to the <code class="docutils literal notranslate"><span class="pre">next_settings</span></code> field in <code class="docutils literal notranslate"><span class="pre">subjects.csv</span></code>.</p></li>
 </ol>
 </section>
+<hr class="docutils" />
+<section id="projects-used-in-several-boxes">
+<h2>Projects Used in Several Boxes</h2>
+<p>Each box keeps the data of its own sessions. If the subjects of a project run sessions
+in more than one box (for example, a subject moved from one box to another), each box
+would only know the sessions run in it: the history <code class="docutils literal notranslate"><span class="pre">{subject}.csv</span></code> would be incomplete,
+and the training would continue from the <code class="docutils literal notranslate"><span class="pre">next_settings</span></code> of that box, not from where
+the subject really is.</p>
+<p>To avoid this, turn on <code class="docutils literal notranslate"><span class="pre">MULTI_BOX_PROJECT</span></code> (<code class="docutils literal notranslate"><span class="pre">SETTINGS</span></code> → <code class="docutils literal notranslate"><span class="pre">ADVANCED</span> <span class="pre">SETTINGS</span></code>) in every
+box of the project. All of them must sync to the same place (<code class="docutils literal notranslate"><span class="pre">SYNC_TYPE</span></code> <code class="docutils literal notranslate"><span class="pre">SERVER</span></code>, or
+<code class="docutils literal notranslate"><span class="pre">HD</span></code> with a drive shared by all the boxes, such as a network drive), and each one must
+have its own <code class="docutils literal notranslate"><span class="pre">SYSTEM_NAME</span></code>.</p>
+<p>Then, after each session, when the system starts, and every hour while it is waiting,
+the box takes from there what the other boxes have synchronized, for the subjects of
+its <code class="docutils literal notranslate"><span class="pre">subjects.csv</span></code>:</p>
+<ul class="simple">
+<li><p><strong>Sessions:</strong> the session files (<code class="docutils literal notranslate"><span class="pre">{filename}.csv</span></code>, not the raw ones nor the videos)
+run in other boxes are copied to the subject’s directory. The files of the box are
+never overwritten.</p></li>
+<li><p><strong>History:</strong> <code class="docutils literal notranslate"><span class="pre">{subject}.csv</span></code> is rebuilt with all the sessions, in order of date,
+leaving out the sessions deleted in any box.</p></li>
+<li><p><strong>Training:</strong> when the latest session of a subject has just arrived from another box,
+its <code class="docutils literal notranslate"><span class="pre">next_settings</span></code> and <code class="docutils literal notranslate"><span class="pre">next_session_time</span></code> are taken from the <code class="docutils literal notranslate"><span class="pre">subjects.csv</span></code> of that
+box, so the training continues where it was. If you change them by hand afterwards,
+your change is kept until a newer session arrives from another box.</p></li>
+</ul>
+<p>A box never writes into another one: it only reads what the others synchronized, and
+only in its <code class="docutils literal notranslate"><span class="pre">SYNC</span></code> state, when no task is running. The changes are then synchronized
+as usual. While a box takes the data (a few seconds), no subject can enter it.</p>
+<div class="note admonition">
+<p class="admonition-title">Good to know</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">sessions_summary.csv</span></code> and the <code class="docutils literal notranslate"><span class="pre">DATA</span></code> screen of each box still show only the sessions
+run in that box.</p></li>
+<li><p>The sessions are ordered by the date in their filenames: the clocks of the boxes must
+be right (they are set automatically over the network).</p></li>
+<li><p>A subject moved to another box takes up to an hour to get its data in the new box.
+Its first session there must not start before: restart Village in the new box to
+take the data at once.</p></li>
+<li><p>The tables of the other boxes are kept in the <code class="docutils literal notranslate"><span class="pre">.other_boxes</span></code> directory of the
+project, which is not synchronized.</p></li>
+</ul>
+</div>
+</section>
 </section>
 
         </article><button class="back-to-top" type="button">
@@ -1022,7 +1077,7 @@ writes them back to the <code class="docutils literal notranslate"><span class="
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=5e5a3daf"></script>
+      <script src="../_static/documentation_options.js?v=0d8098d5"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>

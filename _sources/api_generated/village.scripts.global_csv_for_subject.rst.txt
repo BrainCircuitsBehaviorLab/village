@@ -19,6 +19,8 @@ global\_csv\_for\_subject
       :template: custom_base_template.rst
    
       main
+      order_subject_columns
+      session_datetime
    
    
 

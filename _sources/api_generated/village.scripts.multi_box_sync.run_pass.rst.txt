@@ -1,0 +1,6 @@
+run\_pass
+=========
+
+.. currentmodule:: village.scripts.multi_box_sync
+
+.. autofunction:: run_pass

@@ -40,6 +40,7 @@
    global_csv_for_subject
    import_all
    log
+   multi_box_sync
    parse_bpod_messages
    playground
    rsync_to_hard_drive

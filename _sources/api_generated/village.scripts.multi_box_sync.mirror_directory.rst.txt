@@ -1,0 +1,6 @@
+mirror\_directory
+=================
+
+.. currentmodule:: village.scripts.multi_box_sync
+
+.. autofunction:: mirror_directory

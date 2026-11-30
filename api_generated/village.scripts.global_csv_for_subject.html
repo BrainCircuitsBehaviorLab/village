@@ -447,10 +447,20 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l3"><a class="reference internal" href="village.scripts.error_queue.html">error_queue</a></li>
 <li class="toctree-l3 current"><a class="current reference internal" href="#">global_csv_for_subject</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="village.scripts.global_csv_for_subject.main.html">main</a></li>
+<li class="toctree-l4"><a class="reference internal" href="village.scripts.global_csv_for_subject.order_subject_columns.html">order_subject_columns</a></li>
+<li class="toctree-l4"><a class="reference internal" href="village.scripts.global_csv_for_subject.session_datetime.html">session_datetime</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="village.scripts.log.html">log</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="village.scripts.log.Log.html">Log</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="village.scripts.multi_box_sync.html">multi_box_sync</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="village.scripts.multi_box_sync.deleted_sessions_of_all_boxes.html">deleted_sessions_of_all_boxes</a></li>
+<li class="toctree-l4"><a class="reference internal" href="village.scripts.multi_box_sync.mirror_directory.html">mirror_directory</a></li>
+<li class="toctree-l4"><a class="reference internal" href="village.scripts.multi_box_sync.run_pass.html">run_pass</a></li>
+<li class="toctree-l4"><a class="reference internal" href="village.scripts.multi_box_sync.Destination.html">Destination</a></li>
+<li class="toctree-l4"><a class="reference internal" href="village.scripts.multi_box_sync.PassResult.html">PassResult</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="village.scripts.parse_bpod_messages.html">parse_bpod_messages</a><ul>
@@ -590,7 +600,13 @@ data-aria-dark="Switch to auto color mode">
 <table class="autosummary longtable docutils align-default">
 <tbody>
 <tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">main</span></code>(subject, sessions_directory[, ...])</p></td>
-<td><p>Consolidates individual session CSVs for a subject into a single global CSV.</p></td>
+<td><p>Rebuilds the global CSV of a subject ({subject}.csv) from its session CSVs, leaving out the deleted sessions.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">order_subject_columns</span></code>(df)</p></td>
+<td><p>Orders the columns of the global CSV of a subject.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">session_datetime</span></code>(filename)</p></td>
+<td><p>Extracts the date and time from a session filename.</p></td>
 </tr>
 </tbody>
 </table>
@@ -634,7 +650,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=5e5a3daf"></script>
+      <script src="../_static/documentation_options.js?v=0d8098d5"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>

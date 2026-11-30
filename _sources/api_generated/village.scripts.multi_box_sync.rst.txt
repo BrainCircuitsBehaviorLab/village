@@ -1,0 +1,45 @@
+multi\_box\_sync
+================
+
+.. automodule:: village.scripts.multi_box_sync
+   :no-members:
+   :no-undoc-members:
+   :no-inherited-members:
+
+   
+   
+   
+
+   
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+      :toctree:
+      :template: custom_base_template.rst
+   
+      deleted_sessions_of_all_boxes
+      mirror_directory
+      run_pass
+   
+   
+
+   
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+      :toctree:
+      :template: custom_class_template.rst
+   
+      Destination
+      PassResult
+   
+   
+
+   
+   
+   
+
+
+

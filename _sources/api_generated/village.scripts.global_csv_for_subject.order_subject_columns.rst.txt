@@ -1,0 +1,6 @@
+order\_subject\_columns
+=======================
+
+.. currentmodule:: village.scripts.global_csv_for_subject
+
+.. autofunction:: order_subject_columns

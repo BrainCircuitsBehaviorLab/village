@@ -1,0 +1,37 @@
+PassResult
+==========
+
+.. currentmodule:: village.scripts.multi_box_sync
+
+.. autoclass:: PassResult
+   :members:
+   :show-inheritance:
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+      :no-index:
+   
+      ~PassResult.__init__
+      ~PassResult.text
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+      :no-index:
+   
+      ~PassResult.changed
+      ~PassResult.sessions_copied
+      ~PassResult.rebuilt
+      ~PassResult.settings_copied
+      ~PassResult.unreadable
+   
+   

@@ -1,0 +1,6 @@
+deleted\_sessions\_of\_all\_boxes
+=================================
+
+.. currentmodule:: village.scripts.multi_box_sync
+
+.. autofunction:: deleted_sessions_of_all_boxes

@@ -1,0 +1,6 @@
+session\_datetime
+=================
+
+.. currentmodule:: village.scripts.global_csv_for_subject
+
+.. autofunction:: session_datetime

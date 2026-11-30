@@ -1,0 +1,37 @@
+Destination
+===========
+
+.. currentmodule:: village.scripts.multi_box_sync
+
+.. autoclass:: Destination
+   :members:
+   :show-inheritance:
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+      :no-index:
+   
+      ~Destination.__init__
+      ~Destination.path
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+      :no-index:
+   
+      ~Destination.host
+      ~Destination.is_server
+      ~Destination.port
+      ~Destination.user
+      ~Destination.directory
+   
+   
