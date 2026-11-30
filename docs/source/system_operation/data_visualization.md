@@ -32,7 +32,10 @@ settings.
 - **`PLOT SESSION`** draws the session plot of the selected session, and **`PLOT
   WEIGHTS`** the weights of the subjects.
 - **`DELETE`** marks the selected session as deleted: it disappears from the summary and
-  from the subject's history, but no file is removed (see [Saved Data and Video](data.md)).
+  from the subject's history, but the files of the session are not removed (see
+  [Saved Data and Video](data.md)). The subject's history (`<subject>.csv`) is rebuilt
+  from its other sessions; if no session is left, it is removed, and the next session
+  of the subject is number 1.
 - Double-click the `settings` cell of a session to see the settings it ran with, and to
   edit its `observations`, a free text field saved with it.
 - Sessions can be deleted and their `observations` edited while a session is running,

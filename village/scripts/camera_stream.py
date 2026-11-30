@@ -27,10 +27,29 @@ PAGE = """<!doctype html>
 <body>
 <img id="video" src="stream" alt="{title}">
 <script>
-  // If the connection is lost (Village restarted), try again every 2 s.
   const video = document.getElementById("video");
-  video.onerror = () => setTimeout(() => {{
+  // An empty image: changing the src to it closes the connection of the stream
+  // (an empty src would raise an error, which reconnects).
+  const BLANK = "data:image/gif;base64,"
+    + "R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+
+  function connect() {{
     video.src = "stream?" + Date.now();
+  }}
+
+  // While the tab is not visible (another tab, minimized window) the stream is
+  // closed, so the Raspberry Pi stops compressing and sending images.
+  document.addEventListener("visibilitychange", () => {{
+    if (document.hidden) {{
+      video.src = BLANK;
+    }} else {{
+      connect();
+    }}
+  }});
+
+  // If the connection is lost (Village restarted), try again every 2 s.
+  video.onerror = () => setTimeout(() => {{
+    if (!document.hidden) connect();
   }}, 2000);
 </script>
 </body>

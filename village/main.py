@@ -288,7 +288,7 @@ def system_run() -> None:
                     tag_id, multiple = rfid.get_id()
                     manager.reset_subject_task_training()
 
-                if manager.change_cycle_flag:
+                if manager.change_cycle_flag or manager.multi_box_pass_is_due():
                     log.info("Going to SYNC State")
                     manager.previous_state_wait = False
                     manager.state = State.SYNC
@@ -664,6 +664,10 @@ def system_run() -> None:
                 # decides later (which could stall the cameras outside SYNC).
                 gc.collect()
                 time_utils.sync()
+                # MULTI_BOX_PROJECT: after each session, and every hour (see
+                # WAIT); before the usual sync, which then uploads its changes
+                if manager.after_session_flag or manager.multi_box_pass_is_due():
+                    manager.sync_other_boxes()
                 if manager.after_session_flag:
                     manager.after_session_flag = False
                     manager.after_session.run()

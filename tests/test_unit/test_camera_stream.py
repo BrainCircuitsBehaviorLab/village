@@ -89,6 +89,7 @@ def test_page_shows_the_stream() -> None:
             page = response.read().decode()
         assert "<title>village01 BOX</title>" in page
         assert 'src="stream"' in page
+        assert "visibilitychange" in page  # closed while the tab is hidden
     finally:
         stream.close()
 

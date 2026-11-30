@@ -37,6 +37,9 @@ Raspberry Pi (shown by `hostname -I` in a terminal of the Pi) and `8000` is
 - It costs nothing while nobody is watching. While someone is, each frame sent is
   compressed once (a few milliseconds), whatever the number of viewers, without
   delaying the camera.
+- While the tab is not visible (another tab is shown, or the window is minimized),
+  the page closes the connection, so nobody is watching for the Raspberry Pi. It
+  reconnects when the tab is shown again.
 - If the system restarts, the page reconnects by itself.
 
 ```{admonition} No password

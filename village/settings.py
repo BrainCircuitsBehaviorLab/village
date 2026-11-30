@@ -728,6 +728,19 @@ drives it and ON when it is connected to ground (a switch between the pin and
 ground). Applied from the next task.""",
     ),
     Setting(
+        "MULTI_BOX_PROJECT",
+        "OFF",
+        Active,
+        """Turn it ON when the subjects of the project run sessions in more than one
+box (for example, a subject moved from one box to another). Every box must sync to the
+same place (SYNC_TYPE SERVER, or HD with a drive shared by all the boxes) and have its
+own SYSTEM_NAME. After each session, when the system starts and every hour, the box
+takes from there the sessions its subjects ran in other boxes: it rebuilds their
+history (<subject>.csv) leaving out the sessions deleted in any box, and when the
+latest session of a subject comes from another box, it takes the training settings of
+that box, so the training continues where it was.""",
+    ),
+    Setting(
         "CORRIDOR_AREA_EXTRA",
         "OFF",
         Active,

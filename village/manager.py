@@ -55,7 +55,7 @@ from village.devices.scale import scale_box
 from village.devices.screen import screen
 from village.devices.sound_device import sound_device
 from village.devices.temp_sensor import temp_sensor
-from village.scripts import utils
+from village.scripts import multi_box_sync, utils
 from village.scripts.csv_tail import CsvTail
 from village.scripts.log import log
 from village.scripts.time_utils import time_utils
@@ -65,6 +65,11 @@ if TYPE_CHECKING:
     from village.devices.camera import Camera
     from village.devices.head_fixed import HeadFixed
     from village.devices.touch import Touch
+
+# MULTI_BOX_PROJECT: a box that has no sessions also takes the data of its
+# subjects from the other boxes this often (seconds), so a subject moved to it
+# from another box starts with its history and training state up to date.
+MULTI_BOX_PERIOD_S = 3600
 
 # Seconds to wait for the task thread to stop when a session ends, before
 # saving anyway (see Manager.stop_task_thread).
@@ -188,6 +193,9 @@ class Manager:
         self.rfid_changed = False
         self.change_cycle_flag = False
         self.after_session_flag = False
+        # MULTI_BOX_PROJECT: time of the last pass (monotonic); -inf so the
+        # first one is done as soon as the system is waiting
+        self.multi_box_last_pass = float("-inf")
         self.getting_weights = False
         self.log_weight = False
         self.taring_scale = False
@@ -667,6 +675,80 @@ class Manager:
         self.subjects.update_where(
             {"name": self.subject.name}, {"next_session_time": time_str}, self.training
         )
+
+    def multi_box_is_on(self) -> bool:
+        """Whether the project is used in more than one box (MULTI_BOX_PROJECT)
+        and there is a place where the boxes share their data (SYNC_TYPE)."""
+        return (
+            settings.get("MULTI_BOX_PROJECT") == Active.ON
+            and settings.get("SYNC_TYPE") != SyncType.OFF
+        )
+
+    def multi_box_pass_is_due(self) -> bool:
+        """Whether it is time for a pass when no session has done one: when
+        the system starts, and then every MULTI_BOX_PERIOD_S."""
+        return (
+            self.multi_box_is_on()
+            and time.monotonic() - self.multi_box_last_pass >= MULTI_BOX_PERIOD_S
+        )
+
+    def sync_other_boxes(self) -> None:
+        """Takes from the sync destination the data of the subjects from the
+        other boxes of the project (see village/scripts/multi_box_sync.py).
+
+        Only in the SYNC state, before the usual synchronization: no task is
+        running and no subject is in the box. If something changed, the usual
+        synchronization is done afterwards, so the destination gets it too.
+        """
+        if not self.multi_box_is_on():
+            return
+        self.multi_box_last_pass = time.monotonic()
+        try:
+            port_text = str(settings.get("SERVER_PORT")).strip()
+            if settings.get("SYNC_TYPE") == SyncType.SERVER:
+                destination = multi_box_sync.Destination(
+                    directory=settings.get("SYNC_DIRECTORY"),
+                    user=settings.get("SERVER_USER"),
+                    host=settings.get("SERVER_HOST"),
+                    port=int(port_text) if port_text else None,
+                )
+            else:
+                destination = multi_box_sync.Destination(
+                    directory=settings.get("SYNC_DIRECTORY")
+                )
+            subjects = [
+                str(name)
+                for name in self.subjects.df["name"].dropna()
+                if utils.validate_subject_name(str(name)) is None
+            ]
+
+            def update_subject(name: str, values: dict[str, str]) -> None:
+                self.subjects.update_where({"name": name}, values, self.training)
+
+            result = multi_box_sync.run_pass(
+                destination=destination,
+                sessions_directory=settings.get("SESSIONS_DIRECTORY"),
+                data_directory=settings.get("DATA_DIRECTORY"),
+                project_directory=settings.get("PROJECT_DIRECTORY"),
+                system_name=settings.get("SYSTEM_NAME"),
+                subjects=subjects,
+                own_deleted=self.deleted_sessions.df["filename"].tolist(),
+                update_subject=update_subject,
+            )
+        except Exception:
+            log.error(
+                "Could not sync the data of the other boxes",
+                exception=traceback.format_exc(),
+            )
+            return
+        if result.unreadable:
+            log.error(
+                "Sync with other boxes: session files that could not be read: "
+                + ", ".join(result.unreadable)
+            )
+        if result.changed:
+            log.info(result.text())
+            self.after_session_flag = True
 
     def save_to_sessions_summary(
         self, duration: float, trials: int, water: int, settings_used_str: str

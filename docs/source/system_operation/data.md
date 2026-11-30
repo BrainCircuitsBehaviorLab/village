@@ -207,7 +207,7 @@ as this makes them directly accessible in the `.csv` file.
 In addition to the per-session files, a persistent history file is maintained in each
 subject's directory:
 
-- **`{subject}.csv`**: Compiles every historical session completed by that animal. New session rows are appended each time a session ends. It has the same columns as the processed session files, plus a `session` column that numbers the sessions of the subject, and it begins with `session`, `date`, `trial`, `subject`, `task`, `system_name`, `run_mode`. This aggregate dataset is essential for adaptive automated training (`training_protocol.py`), allowing the system to evaluate progression milestones — for example, verifying whether an animal achieved >80% accuracy over its last three sessions before advancing to the next training stage.
+- **`{subject}.csv`**: Compiles every historical session completed by that animal. New session rows are appended each time a session ends. It has the same columns as the processed session files, plus a `session` column that numbers the sessions of the subject, and it begins with `session`, `date`, `trial`, `subject`, `task`, `system_name`, `run_mode`, followed by the other columns in alphabetical order. When a session is deleted in `DATA`, the file is rebuilt from the other sessions (it is removed if no session is left). This aggregate dataset is essential for adaptive automated training (`training_protocol.py`), allowing the system to evaluate progression milestones — for example, verifying whether an animal achieved >80% accuracy over its last three sessions before advancing to the next training stage.
 
 ---
 
@@ -328,6 +328,52 @@ training progression across days without requiring human intervention:
 4. **Update:** The script computes the adjusted parameters for the next session
    (advancing stages, modifying task variables, or updating the refractory period) and
    writes them back to the `next_settings` field in `subjects.csv`.
+
+---
+
+### Projects Used in Several Boxes
+
+Each box keeps the data of its own sessions. If the subjects of a project run sessions
+in more than one box (for example, a subject moved from one box to another), each box
+would only know the sessions run in it: the history `{subject}.csv` would be incomplete,
+and the training would continue from the `next_settings` of that box, not from where
+the subject really is.
+
+To avoid this, turn on `MULTI_BOX_PROJECT` (`SETTINGS` → `ADVANCED SETTINGS`) in every
+box of the project. All of them must sync to the same place (`SYNC_TYPE` `SERVER`, or
+`HD` with a drive shared by all the boxes, such as a network drive), and each one must
+have its own `SYSTEM_NAME`.
+
+Then, after each session, when the system starts, and every hour while it is waiting,
+the box takes from there what the other boxes have synchronized, for the subjects of
+its `subjects.csv`:
+
+- **Sessions:** the session files (`{filename}.csv`, not the raw ones nor the videos)
+  run in other boxes are copied to the subject's directory. The files of the box are
+  never overwritten.
+- **History:** `{subject}.csv` is rebuilt with all the sessions, in order of date,
+  leaving out the sessions deleted in any box.
+- **Training:** when the latest session of a subject has just arrived from another box,
+  its `next_settings` and `next_session_time` are taken from the `subjects.csv` of that
+  box, so the training continues where it was. If you change them by hand afterwards,
+  your change is kept until a newer session arrives from another box.
+
+A box never writes into another one: it only reads what the others synchronized, and
+only in its `SYNC` state, when no task is running. The changes are then synchronized
+as usual. While a box takes the data (a few seconds), no subject can enter it.
+
+```{admonition} Good to know
+:class: note
+- `sessions_summary.csv` and the `DATA` screen of each box still show only the sessions
+  run in that box.
+- The sessions are ordered by the date in their filenames: the clocks of the boxes must
+  be right (they are set automatically over the network).
+- A subject moved to another box takes up to an hour to get its data in the new box.
+  Its first session there must not start before: restart Village in the new box to
+  take the data at once.
+- The tables of the other boxes are kept in the `.other_boxes` directory of the
+  project, which is not synchronized.
+```
 
 
 

@@ -56,6 +56,7 @@ from village.plots.weights_plot import weights_plot
 from village.scripts import utils
 from village.scripts.global_csv_for_subject import main as global_csv_for_subject_script
 from village.scripts.log import log
+from village.scripts.multi_box_sync import deleted_sessions_of_all_boxes
 from village.scripts.time_utils import time_utils
 from village.settings import settings
 
@@ -2082,16 +2083,39 @@ class DfLayout(Layout):
                 deleted = self.get_filename_from_sessions_summary_row(row)
                 manager.deleted_sessions.add_entry([deleted])
                 del_sess = manager.deleted_sessions.df["filename"].tolist()
+                if manager.multi_box_is_on():  # also those deleted in other boxes
+                    del_sess = deleted_sessions_of_all_boxes(
+                        del_sess, str(settings.get("PROJECT_DIRECTORY"))
+                    )
                 directory = str(settings.get("SESSIONS_DIRECTORY"))
+                subject_csv = str(row["subject"]) + ".csv"
                 try:
-                    global_csv_for_subject_script(
+                    unreadable = global_csv_for_subject_script(
                         row["subject"], directory, deleted_sessions=del_sess
                     )
                 except Exception:
                     log.error(
-                        "Session data for this subject was already deleted",
+                        "Could not rebuild " + subject_csv,
                         exception=traceback.format_exc(),
                     )
+                    QMessageBox.warning(
+                        self.window,
+                        "Delete",
+                        "The session was deleted, but " + subject_csv + " could "
+                        "not be rebuilt: it still has the deleted session. See "
+                        "the error in EVENTS.",
+                    )
+                else:
+                    if unreadable:
+                        text = (
+                            "The session was deleted. These session files could "
+                            "not be read and were left out of "
+                            + subject_csv
+                            + ": "
+                            + ", ".join(unreadable)
+                        )
+                        log.error(text)
+                        QMessageBox.warning(self.window, "Delete", text)
             self.reload_table()
         finally:
             _end_edit()

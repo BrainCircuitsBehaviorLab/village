@@ -14,6 +14,7 @@ from village.controllers.trial_recorder import TrialRecorder
 from village.custom_classes.training_protocol_base import Settings, TrainingProtocolBase
 from village.pybpodapi.hardware.events import EventName
 from village.pybpodapi.hardware.output_channels import OutputChannel
+from village.scripts.global_csv_for_subject import order_subject_columns
 from village.scripts.log import log
 from village.scripts.safe_write import write_csv_atomic
 from village.scripts.time_utils import time_utils
@@ -832,19 +833,8 @@ class TaskBase:
                 self.session_df["session"] = [1] * self.session_df.shape[0]
                 self.subject_df = self.session_df
 
-            priority_columns = [
-                "session",
-                "date",
-                "trial",
-                "subject",
-                "task",
-                "system_name",
-                "run_mode",
-            ]
-            reordered_columns = priority_columns + [
-                col for col in self.subject_df.columns if col not in priority_columns
-            ]
-            self.subject_df = self.subject_df[reordered_columns]
+            # the same order as when it is rebuilt from the sessions
+            self.subject_df = order_subject_columns(self.subject_df)
 
             # The subject's whole history: replaced atomically, so a power cut
             # while saving never leaves it half written
