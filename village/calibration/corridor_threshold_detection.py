@@ -38,8 +38,8 @@ def select_from_grays(
         for i in _AREAS:
             others = [counts[j] for j in _AREAS if j != i]
             if (
-                counts[i] > empty
-                and all(c <= empty for c in others)
+                counts[i] >= empty
+                and all(c < empty for c in others)
                 and counts[i] > best_iso[i][0]
             ):
                 best_iso[i] = (counts[i], fi)
@@ -87,8 +87,8 @@ def scan_video(
             for i in _AREAS:
                 others = [counts[j] for j in _AREAS if j != i]
                 if (
-                    counts[i] > empty
-                    and all(c <= empty for c in others)
+                    counts[i] >= empty
+                    and all(c < empty for c in others)
                     and counts[i] > best_iso[i][0]
                 ):
                     best_iso[i] = (counts[i], frame.copy())

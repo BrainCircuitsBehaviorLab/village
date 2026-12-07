@@ -121,7 +121,7 @@ happened in the same hour.
   - Review the previous videos to determine the cause (e.g., door malfunction, lighting issues, inaccurate camera thresholding).
 
 * - Maximum time reached and areas 2, 3 or 4 were never empty.
-  - After a subject enters the operant box, door 2 should close once areas 2, 3 and 4 of the corridor are empty. If the maximum task duration is reached and these areas were never cleared, the alarm is triggered. After this error occurs, the system disables the RFID reader to prevent additional animals from entering.
+  - After a subject enters the operant box, door 2 should close once areas 2, 3 and 4 of the corridor stay empty for `DETECTION_DURATION` (0.5 s by default). If the maximum task duration is reached and these areas were never cleared, the alarm is triggered. After this error occurs, the system disables the RFID reader to prevent additional animals from entering.
   - Check lighting and remove any dirt or objects in the corridor.
   Check whether there was also a corridor camera alarm. Verify whether the animal fell asleep in the corridor or hesitated to enter the operant box. Review previous videos to check for door malfunction or issues with pixel detection.
 

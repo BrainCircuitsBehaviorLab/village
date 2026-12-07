@@ -553,7 +553,8 @@ background, the system detects white pixels against a black background.""",
         0.5,
         float,
         """To allow access, after a detection, the pixel detection must remain within
-limits for this duration (in seconds).""",
+limits for this duration (in seconds). Door 2 also closes only after areas 2, 3
+and 4 of the corridor stay empty for this duration.""",
     ),
     Setting(
         "TIME_BETWEEN_DETECTIONS",
@@ -861,7 +862,7 @@ and night detection thresholds.""",
     ),
     Setting(
         "DETECTION_OF_MOUSE_AREA_EXTRA",
-        [50, 2000],
+        [20, 2000],
         list[int],
         """If the number of detected pixels in the extra corridor area is less than
 empty_limit, it is considered empty (the passage is open). The second value
@@ -925,7 +926,7 @@ is deactivated.""",
     ),
     Setting(
         "DETECTION_OF_MOUSE_CORRIDOR",
-        [50, 2000],
+        [20, 2000],
         list[int],
         """If the number of detected pixels in any corridor area is less than
 empty_limit, the area is considered empty. If the detected pixel count is between
@@ -934,7 +935,7 @@ count exceeds subject_limit, the area is considered to contain multiple subjects
     ),
     Setting(
         "DETECTION_OF_MOUSE_BOX",
-        [50, 2000],
+        [20, 2000],
         list[int],
         """If the number of detected pixels in any box area is less than
 empty_limit, the area is considered empty. If the detected pixel count is between

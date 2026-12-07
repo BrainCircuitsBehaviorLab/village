@@ -970,11 +970,11 @@ class Camera:
                 if self.name == "CORRIDOR" and self.counts[0] != -1:
                     self._hour_total += 1
                     for i in range(4):
-                        if self.counts[i] > self.zero_or_one_mouse:
+                        if self.counts[i] >= self.zero_or_one_mouse:
                             self._hour_occupied[i] += 1
                 if self.has_area_extra and self.counts[4] != -1:
                     self.area_extra_total += 1
-                    if self.counts[4] > self.area_extra_empty_limit:
+                    if self.counts[4] >= self.area_extra_empty_limit:
                         self.area_extra_occupied += 1
 
     def request_clean_frame(self, seconds: float) -> None:
@@ -1040,7 +1040,7 @@ class Camera:
         count = self.counts[index]
         if count < 0:
             return -1
-        if count <= self.zero_or_one_mouse:
+        if count < self.zero_or_one_mouse:
             return 0
         if count <= self.one_or_two_mice:
             return 1
@@ -1298,13 +1298,13 @@ class Camera:
         Returns:
             bool: True if areas are okay, False otherwise.
         """
-        if self.counts[0] > self.zero_or_one_mouse:
+        if self.counts[0] >= self.zero_or_one_mouse:
             log.info(
                 "Detection in area1: " + str(self.counts[0]),
                 subject=manager.subject.name,
             )
             return False
-        elif self.counts[1] > self.zero_or_one_mouse:
+        elif self.counts[1] >= self.zero_or_one_mouse:
             log.info(
                 "Detection in area2: " + str(self.counts[1]),
                 subject=manager.subject.name,
@@ -1316,7 +1316,7 @@ class Camera:
                 subject=manager.subject.name,
             )
             return False
-        elif self.counts[3] > self.zero_or_one_mouse:
+        elif self.counts[3] >= self.zero_or_one_mouse:
             text = "Detection in area4 when it should be empty: " + str(self.counts[3])
             if self.area4_alarm_timer.has_elapsed():
                 log.alarm(text, subject=manager.subject.name)
@@ -1351,7 +1351,7 @@ class Camera:
                 if self.box_alarm_timer.has_elapsed():
                     log.alarm("2 subjects in box. Area: " + str(pixels_allowed))
 
-        elif pixels_not_allowed > self.zero_or_one_mouse:
+        elif pixels_not_allowed >= self.zero_or_one_mouse:
             if self.box_alarm_timer.ten_seconds_elapsed():
                 self.prohibited_detections += 1
             if self.prohibited_detections >= 3:
@@ -1405,19 +1405,19 @@ class Camera:
 
     def area_1_empty(self) -> bool:
         """Checks if area 1 is empty."""
-        return self.counts[0] <= self.zero_or_one_mouse
+        return self.counts[0] < self.zero_or_one_mouse
 
     def area_2_empty(self) -> bool:
         """Checks if area 2 is empty."""
-        return self.counts[1] <= self.zero_or_one_mouse
+        return self.counts[1] < self.zero_or_one_mouse
 
     def area_3_empty(self) -> bool:
         """Checks if area 3 is empty."""
-        return self.counts[2] <= self.zero_or_one_mouse
+        return self.counts[2] < self.zero_or_one_mouse
 
     def area_4_empty(self) -> bool:
         """Checks if area 4 is empty."""
-        return self.counts[3] <= self.zero_or_one_mouse
+        return self.counts[3] < self.zero_or_one_mouse
 
     def take_picture(self) -> None:
         """Captures a snapshot from the camera."""

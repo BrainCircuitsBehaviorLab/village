@@ -171,6 +171,10 @@ def system_run() -> None:
     checking_subject_requirements = True
     trial = 0
     detection_timer = time_utils.Timer(settings.get("DETECTION_DURATION"))
+    # door2 closes once areas 2, 3 and 4 stay empty for DETECTION_DURATION,
+    # as door1 does: door2_empty is True while door2_timer is counting
+    door2_timer = time_utils.Timer(settings.get("DETECTION_DURATION"))
+    door2_empty = False
     tare_timer = time_utils.Timer(settings.get("REPEAT_TARE_TIME"))
     # door2 was opened without taring the corridor scale (OPEN_DOOR2_STOP):
     # tare it as soon as the corridor is empty
@@ -345,6 +349,7 @@ def system_run() -> None:
                 manager.cam_box = cam_box
                 if manager.launch_task_auto():
                     manager.detection_change = True
+                    door2_empty = False
                     manager.state = State.RUN_INITIAL
                     log.info("Going to RUN_INITIAL State")
                 else:
@@ -399,7 +404,13 @@ def system_run() -> None:
                     and cam_corridor.area_4_empty()
                     and manager.task.chrono.get_seconds() > 1
                 ):
-                    manager.state = State.CLOSE_DOOR2
+                    if not door2_empty:
+                        door2_empty = True
+                        door2_timer.reset()
+                    elif door2_timer.has_elapsed():
+                        manager.state = State.CLOSE_DOOR2
+                else:
+                    door2_empty = False  # something seen again: start over
 
             case State.CLOSE_DOOR2:
                 # Closing door2
