@@ -20,7 +20,7 @@ A typical session of an animal performing a task follows this sequence:
 3. `ACCESS`: If the subject is allowed to enter, Door 1 is closed, and Door 2 is opened.
 4. `LAUNCH_AUTO`: The task is automatically launched.
 5. `RUN_INITIAL`: The task begins, but Door 2 remains open until the corridor is empty.
-6. `CLOSE_DOOR2`: Once the corridor is empty, Door 2 is closed.
+6. `CLOSE_DOOR2`: Once the corridor (areas 2, 3 and 4) stays empty for `DETECTION_DURATION` (0.5 s by default), Door 2 is closed.
 7. `RUN_CLOSED`: The task is running, and the subject inside the operant box is not allowed to leave until a configurable minimum time for the task has elapsed.
 8. `OPEN_DOOR2`: Once the minimum time has elapsed, Door 2 opens.
 9. `RUN_OPEN`: The subject is allowed to leave the operant box if desired, or it may continue performing the task. At this point, two possible scenarios can occur:

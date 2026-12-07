@@ -55,7 +55,7 @@ count condition, described below.
 
 The system classifies the occupancy of each area based on three key parameters:
 *   **`threshold` (`thr_day` / `thr_night`):** The numerical value that determines whether a pixel is classified as white or black. This parameter is adjusted independently for each area, and for the corridor, independently for day and night: each corridor area exposes two controls, `thr_day` and `thr_night`, so lighting changes between day and night don't require re-calibrating on the fly. The one that is not currently effective is shown greyed out. Operant box areas only have a single `threshold`, since the box has no automated day/night lighting cycle and lighting stays the same throughout the task. Whichever threshold is active, it should be tuned so that when the area is completely empty, the detected pixel count is zero, and when an animal is present, it captures the maximum possible number of pixels.
-*   **`empty_limit`:** The maximum number of detected pixels allowed before an area is flagged as occupied.
+*   **`empty_limit`:** An area is empty while its number of detected pixels is below this value, and occupied once it reaches it (20 by default).
 *   **`subject_limit`:** The maximum pixel threshold for a single animal. Exceeding this limit flags the area as potentially containing multiple subjects.
 
 To calibrate the binarization threshold, allow an animal into the corridor and enable the `VIEW_DETECTION` overlay. This visual feedback highlights the binarized pixels in real time, letting you tune parameters accurately; remember to calibrate `thr_day` under daytime lighting and `thr_night` under nighttime/IR lighting, since they are independent values:
@@ -75,7 +75,7 @@ Even with conservative thresholds, two animals can be misdetected as a single su
 
 ```{admonition} Calibration Best Practices
 :class: warning
-* **Never set `empty_limit` to zero:** Always maintain a small tolerance margin (typically 40 to 50 pixels). Setting this parameter to absolute zero will cause minor baseline noise or corridor debris to lock the system, preventing animals from entering the operant box.
+* **Never set `empty_limit` to zero:** Always maintain a small tolerance margin (20 pixels by default; raise it if the empty corridor shows some noise). With `empty_limit` at zero no area can ever be empty, so the system would lock, preventing animals from entering the operant box.
 * **Be conservative with `subject_limit`:** It is critical to prevent a double-entry (two animals sneaking into the operant box together). Set this threshold tightly. If a single animal stretches out fully and temporarily exceeds the limit, it will simply be denied entry and can retry later.
 ```
 
@@ -102,7 +102,7 @@ The system supports the definition of up to four custom zones within the operant
 
 
 *   **`ALLOWED`:** A zone where the animal is expected to be. The pixels of all `ALLOWED` areas are added together. If the total stays above the `subject_limit`, an alarm is sent via Telegram, because two animals may have entered the box by mistake.
-*   **`NOT_ALLOWED`:** A zone where the animal should not be. The pixels of all `NOT_ALLOWED` areas are added together. If the total stays above the `empty_limit`, an alarm is sent via Telegram.
+*   **`NOT_ALLOWED`:** A zone where the animal should not be. The pixels of all `NOT_ALLOWED` areas are added together. If the total stays at or above the `empty_limit`, an alarm is sent via Telegram.
 *   **`TRIGGER`:** A zone that lets your code react to the animal's position (using the advanced tracking algorithm and not the simple pixel count). When the tracked coordinates $(x, y)$ of the animal are inside the zone, its `areaN_is_triggered` variable is `True`, and a user-defined Python class can react to it (see [Camera](../devices/camera.md)): playing a visual or auditory cue, lighting a LED, or moving the task to its next state. `TRIGGER` zones need `CAM_BOX_TRACKING_POSITION` ON.
 
 If `CAM_BOX_TRACKING_POSITION` is ON, the animal's position is tracked only inside the union of the active areas (those not set to `OFF`). Every part of the box the animal can reach must therefore be covered by at least one active area.
