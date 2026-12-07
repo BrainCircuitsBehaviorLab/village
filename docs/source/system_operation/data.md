@@ -236,6 +236,15 @@ video when the session ends.
 | `x_position` | X coordinate of the animal's center of mass. Only with `CAM_BOX_TRACKING_POSITION` ON. |
 | `y_position` | Y coordinate of the animal's center of mass. Only with `CAM_BOX_TRACKING_POSITION` ON. |
 
+#### External Camera Videos (one per session)
+
+- **Storage path:** `data/videos/{subject}/EXTERNAL/`
+- **Filename format:** `{subject}_{task}_{timestamp}_EXTERNAL`
+- **Only with** `EXTERNAL_CAMERA` ON: a second video of every session, recorded by a
+  camera connected to another Raspberry Pi, with the same `frame`, `trial`,
+  `annotation` (empty) and `timestamp` columns, and a `.json` file with the settings of
+  the recording (see [External Camera](../devices/external_camera.md)).
+
 #### Corridor Videos (continuous)
 
 - **Storage path:** `data/videos/`

@@ -12,6 +12,7 @@ from village.classes.null_classes import NullCamera, NullGpio, NullHeadFixed
 from village.controllers.bpod_controller import bpod
 from village.controllers.trial_recorder import TrialRecorder
 from village.custom_classes.training_protocol_base import Settings, TrainingProtocolBase
+from village.devices.external_camera import external_camera
 from village.pybpodapi.hardware.events import EventName
 from village.pybpodapi.hardware.output_channels import OutputChannel
 from village.scripts.global_csv_for_subject import order_subject_columns
@@ -583,10 +584,12 @@ class TaskBase:
         if self.controller_type == ControllerEnum.BPOD:
             self.bpod.create_state_machine()
             self.cam_box.trial = self.current_trial
+            external_camera.set_trial(self.current_trial)
             self.create_trial()
             self.bpod.send_and_run_state_machine()
         else:
             self.cam_box.trial = self.current_trial
+            external_camera.set_trial(self.current_trial)
             self.create_trial()
             if not self.stop_requested:
                 self.close_trial_without_bpod()
@@ -667,6 +670,7 @@ class TaskBase:
         self.head_fixed.magnet_off()
         self.recorder.close()
         self.cam_box.stop_recording()
+        external_camera.stop()
         if self.subject != "None":
             try:
                 duration, trials, water, ok = self.save_csv(run_mode=run_mode)

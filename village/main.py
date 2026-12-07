@@ -77,6 +77,7 @@ from village.devices.chip import (
     motor_corridor1,
     motor_corridor2,
 )
+from village.devices.external_camera import external_camera
 from village.devices.head_fixed import head_fixed
 from village.devices.rfid import rfid
 from village.devices.scale import scale, scale_box
@@ -670,6 +671,8 @@ def system_run() -> None:
                     manager.sync_other_boxes()
                 if manager.after_session_flag:
                     manager.after_session_flag = False
+                    # EXTERNAL_CAMERA: its files, so the sync uploads them too
+                    external_camera.take_videos()
                     manager.after_session.run()
                 if manager.change_cycle_flag:
                     manager.change_cycle_flag = False
