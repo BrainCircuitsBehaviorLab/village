@@ -600,8 +600,8 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="38">        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">_AREAS</span><span class="p">:</span>
 </span><span data-line="39">            <span class="n">others</span> <span class="o">=</span> <span class="p">[</span><span class="n">counts</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="n">_AREAS</span> <span class="k">if</span> <span class="n">j</span> <span class="o">!=</span> <span class="n">i</span><span class="p">]</span>
 </span><span data-line="40">            <span class="k">if</span> <span class="p">(</span>
-</span><span data-line="41">                <span class="n">counts</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">&gt;</span> <span class="n">empty</span>
-</span><span data-line="42">                <span class="ow">and</span> <span class="nb">all</span><span class="p">(</span><span class="n">c</span> <span class="o">&lt;=</span> <span class="n">empty</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">others</span><span class="p">)</span>
+</span><span data-line="41">                <span class="n">counts</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">&gt;=</span> <span class="n">empty</span>
+</span><span data-line="42">                <span class="ow">and</span> <span class="nb">all</span><span class="p">(</span><span class="n">c</span> <span class="o">&lt;</span> <span class="n">empty</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">others</span><span class="p">)</span>
 </span><span data-line="43">                <span class="ow">and</span> <span class="n">counts</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">&gt;</span> <span class="n">best_iso</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
 </span><span data-line="44">            <span class="p">):</span>
 </span><span data-line="45">                <span class="n">best_iso</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">counts</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">fi</span><span class="p">)</span>
@@ -652,8 +652,8 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="87">            <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">_AREAS</span><span class="p">:</span>
 </span><span data-line="88">                <span class="n">others</span> <span class="o">=</span> <span class="p">[</span><span class="n">counts</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="n">_AREAS</span> <span class="k">if</span> <span class="n">j</span> <span class="o">!=</span> <span class="n">i</span><span class="p">]</span>
 </span><span data-line="89">                <span class="k">if</span> <span class="p">(</span>
-</span><span data-line="90">                    <span class="n">counts</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">&gt;</span> <span class="n">empty</span>
-</span><span data-line="91">                    <span class="ow">and</span> <span class="nb">all</span><span class="p">(</span><span class="n">c</span> <span class="o">&lt;=</span> <span class="n">empty</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">others</span><span class="p">)</span>
+</span><span data-line="90">                    <span class="n">counts</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">&gt;=</span> <span class="n">empty</span>
+</span><span data-line="91">                    <span class="ow">and</span> <span class="nb">all</span><span class="p">(</span><span class="n">c</span> <span class="o">&lt;</span> <span class="n">empty</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">others</span><span class="p">)</span>
 </span><span data-line="92">                    <span class="ow">and</span> <span class="n">counts</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">&gt;</span> <span class="n">best_iso</span><span class="p">[</span><span class="n">i</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span>
 </span><span data-line="93">                <span class="p">):</span>
 </span><span data-line="94">                    <span class="n">best_iso</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="n">counts</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">frame</span><span class="o">.</span><span class="n">copy</span><span class="p">())</span>
@@ -691,7 +691,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../../_static/documentation_options.js?v=0d8098d5"></script>
+      <script src="../../../_static/documentation_options.js?v=039ec9ea"></script>
       <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../../_static/design-tabs.js?v=fcb327ea"></script>

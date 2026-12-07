@@ -731,7 +731,7 @@ happened in the same hour.</p>
 <td><p>Review the previous videos to determine the cause (e.g., door malfunction, lighting issues, inaccurate camera thresholding).</p></td>
 </tr>
 <tr class="row-even"><td><p>Maximum time reached and areas 2, 3 or 4 were never empty.</p></td>
-<td><p>After a subject enters the operant box, door 2 should close once areas 2, 3 and 4 of the corridor are empty. If the maximum task duration is reached and these areas were never cleared, the alarm is triggered. After this error occurs, the system disables the RFID reader to prevent additional animals from entering.</p></td>
+<td><p>After a subject enters the operant box, door 2 should close once areas 2, 3 and 4 of the corridor stay empty for <code class="docutils literal notranslate"><span class="pre">DETECTION_DURATION</span></code> (0.5 s by default). If the maximum task duration is reached and these areas were never cleared, the alarm is triggered. After this error occurs, the system disables the RFID reader to prevent additional animals from entering.</p></td>
 <td><p>Check lighting and remove any dirt or objects in the corridor.
 Check whether there was also a corridor camera alarm. Verify whether the animal fell asleep in the corridor or hesitated to enter the operant box. Review previous videos to check for door malfunction or issues with pixel detection.</p></td>
 </tr>
@@ -931,7 +931,7 @@ Check whether there was also a corridor camera alarm. Verify whether the animal 
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=0d8098d5"></script>
+      <script src="../_static/documentation_options.js?v=039ec9ea"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>

@@ -618,7 +618,7 @@ data-aria-dark="Switch to auto color mode">
 <li><p><code class="docutils literal notranslate"><span class="pre">ACCESS</span></code>: If the subject is allowed to enter, Door 1 is closed, and Door 2 is opened.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">LAUNCH_AUTO</span></code>: The task is automatically launched.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">RUN_INITIAL</span></code>: The task begins, but Door 2 remains open until the corridor is empty.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">CLOSE_DOOR2</span></code>: Once the corridor is empty, Door 2 is closed.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">CLOSE_DOOR2</span></code>: Once the corridor (areas 2, 3 and 4) stays empty for <code class="docutils literal notranslate"><span class="pre">DETECTION_DURATION</span></code> (0.5 s by default), Door 2 is closed.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">RUN_CLOSED</span></code>: The task is running, and the subject inside the operant box is not allowed to leave until a configurable minimum time for the task has elapsed.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">OPEN_DOOR2</span></code>: Once the minimum time has elapsed, Door 2 opens.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">RUN_OPEN</span></code>: The subject is allowed to leave the operant box if desired, or it may continue performing the task. At this point, two possible scenarios can occur:</p></li>
@@ -703,7 +703,7 @@ screen once the problem is solved.</p></li>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=0d8098d5"></script>
+      <script src="../_static/documentation_options.js?v=039ec9ea"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
