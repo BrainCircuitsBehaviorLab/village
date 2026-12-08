@@ -1533,7 +1533,13 @@ class Camera:
                 self._set_auto_exposure(True)
             return
         limits = self._exposure_limits()
-        target = float(settings.get("CORRIDOR_BACKGROUND_TARGET"))
+        target = float(
+            settings.get(
+                "CORRIDOR_BACKGROUND_TARGET_BLACK"
+                if self.color == Color.BLACK
+                else "CORRIDOR_BACKGROUND_TARGET_WHITE"
+            )
+        )
         control = self.exposure_control
         if control is None or self._exposure_day != day:
             exposure_us: float

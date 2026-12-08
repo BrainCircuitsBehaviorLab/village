@@ -4,7 +4,8 @@ With the camera's own auto exposure, the brightness of the image depends on
 everything in view (a big black mouse makes the camera brighten the image),
 so the detection thresholds do not always mean the same. With this control
 the exposure is manual and is driven so that the background of the corridor
-areas (the pixels that are not a mouse) stays at CORRIDOR_BACKGROUND_TARGET.
+areas (the pixels that are not a mouse) stays at a target brightness
+(CORRIDOR_BACKGROUND_TARGET_BLACK or _WHITE, depending on DETECTION_COLOR).
 
 - measure_area(): per area, the median of the pixels that are not a mouse
   (the detection mask, widened a few pixels) and an unmasked percentile that

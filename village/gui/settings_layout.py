@@ -16,6 +16,7 @@ from PyQt5.QtWidgets import (
 
 from village.classes.enums import (
     Active,
+    Color,
     ControllerEnum,
     ScreenActive,
     State,
@@ -105,15 +106,24 @@ _CONDITIONAL_KEYS: dict[str, str] = {
     "SYNC_TYPE": "SYNC SETTINGS",
     "USE_CORRIDOR": "CORRIDOR SETTINGS",
     "CORRIDOR_EXPOSURE_CONTROL": "CORRIDOR SETTINGS",
+    "DETECTION_COLOR": "CORRIDOR SETTINGS",
     "USE_BOX_BOARD": "BOX SETTINGS",
     "USE_HEAD_FIXED_BOARD": "HEAD FIXED SETTINGS",
     "CORRIDOR_AREA_EXTRA": "ADVANCED SETTINGS",
     "CAM_BOX_STREAM": "CAMERA SETTINGS",
 }
 
-# Settings hidden unless another setting has a specific value.
-_HIDDEN_UNLESS: dict[str, tuple[str, Any]] = {
-    "CORRIDOR_BACKGROUND_TARGET": ("CORRIDOR_EXPOSURE_CONTROL", Active.ON),
+# Settings hidden unless another setting has a specific value (or, with a
+# list, unless all the listed settings have theirs).
+_HIDDEN_UNLESS: dict[str, tuple[str, Any] | list[tuple[str, Any]]] = {
+    "CORRIDOR_BACKGROUND_TARGET_BLACK": [
+        ("CORRIDOR_EXPOSURE_CONTROL", Active.ON),
+        ("DETECTION_COLOR", Color.BLACK),
+    ],
+    "CORRIDOR_BACKGROUND_TARGET_WHITE": [
+        ("CORRIDOR_EXPOSURE_CONTROL", Active.ON),
+        ("DETECTION_COLOR", Color.WHITE),
+    ],
     "AREA_EXTRA_HOURS": ("CORRIDOR_AREA_EXTRA", Active.ON),
     "COLOR_EXTRA": ("CORRIDOR_AREA_EXTRA", Active.ON),
     "CAM_BOX_STREAM_PORT": ("CAM_BOX_STREAM", Active.ON),
@@ -183,9 +193,10 @@ class SettingsLayout(Layout):
             return False
         condition = _HIDDEN_UNLESS.get(key)
         if condition is not None:
-            other_key, required_value = condition
-            if self._get(other_key) != required_value:
-                return False
+            conditions = condition if isinstance(condition, list) else [condition]
+            for other_key, required_value in conditions:
+                if self._get(other_key) != required_value:
+                    return False
         return True
 
     # ── Tracking lists ─────────────────────────────────────────────────────────
