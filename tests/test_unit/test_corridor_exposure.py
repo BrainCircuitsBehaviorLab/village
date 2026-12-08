@@ -1,5 +1,5 @@
-"""Tests for village/scripts/corridor_exposure.py (CORRIDOR_EXPOSURE_CONTROL),
-with a simulated camera instead of a real one."""
+"""Tests for village/scripts/corridor_exposure.py (the exposure control of the
+corridor camera), with a simulated camera instead of a real one."""
 
 import numpy as np
 import pytest

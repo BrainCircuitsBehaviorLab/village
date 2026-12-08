@@ -549,6 +549,24 @@ pixels against a white background. If the animals are lighter than the
 background, the system detects white pixels against a black background.""",
     ),
     Setting(
+        "CORRIDOR_TARGET_BLACK",
+        140,
+        int,
+        """With DETECTION_COLOR BLACK (dark animals on a light background), the
+brightness (0-255) at which the system keeps the background of the corridor
+areas (the pixels that are not an animal) by adjusting the exposure of the
+corridor camera: a light background, far enough from 255 to measure.""",
+    ),
+    Setting(
+        "CORRIDOR_TARGET_WHITE",
+        60,
+        int,
+        """With DETECTION_COLOR WHITE (light animals on a dark background), the
+brightness (0-255) at which the system keeps the background of the corridor
+areas (the pixels that are not an animal) by adjusting the exposure of the
+corridor camera: a dark background, far enough from 0 to measure.""",
+    ),
+    Setting(
         "DETECTION_DURATION",
         0.5,
         float,
@@ -596,37 +614,6 @@ threshold are discarded as they likely reflect movement artifacts
         "OFF",
         Active,
         """Whether a fourth corridor motor is physically present and used.""",
-    ),
-    Setting(
-        "CORRIDOR_EXPOSURE_CONTROL",
-        "OFF",
-        Active,
-        """ON: the corridor camera exposure is manual and is adjusted by the
-system so that the background of the corridor areas (the pixels that are not a
-mouse) stays at CORRIDOR_BACKGROUND_TARGET_BLACK or CORRIDOR_BACKGROUND_TARGET_WHITE
-(depending on DETECTION_COLOR). Sudden light changes (all the areas
-changing at once) are compensated, and the detection pauses until the image
-settles (no door moves meanwhile). The exposure time does the work at a gain
-of 3; the gain goes up only once the exposure time is at its maximum (the frame
-duration), up to the maximum of the camera. OFF: the camera's own auto
-exposure, with EXPOSURE_DAY_CORRIDOR and EXPOSURE_NIGHT_CORRIDOR. After turning
-it ON, recalibrate the day and night thresholds of the areas.""",
-    ),
-    Setting(
-        "CORRIDOR_BACKGROUND_TARGET_BLACK",
-        140,
-        int,
-        """Brightness (0-255) at which CORRIDOR_EXPOSURE_CONTROL keeps the
-background of the corridor areas when DETECTION_COLOR is BLACK (dark animals
-on a light background: a light background, far enough from 255 to measure).""",
-    ),
-    Setting(
-        "CORRIDOR_BACKGROUND_TARGET_WHITE",
-        60,
-        int,
-        """Brightness (0-255) at which CORRIDOR_EXPOSURE_CONTROL keeps the
-background of the corridor areas when DETECTION_COLOR is WHITE (light animals
-on a dark background: a dark background, far enough from 0 to measure).""",
     ),
 ]
 
@@ -1014,29 +1001,9 @@ count exceeds subject_limit, the area is considered to contain multiple subjects
         "AUTO",
         CycleDay,
         """Which day/night mode the corridor uses for camera detection
-thresholds/exposure and for the visible/IR lights. AUTO = follow the actual
+thresholds and exposure and for the visible/IR lights. AUTO = follow the actual
 day/night; DAY = always use day values and lights; NIGHT = always use night
 values and lights.""",
-    ),
-    Setting(
-        "EXPOSURE_DAY_CORRIDOR",
-        0,
-        int,
-        """Corridor camera exposure during the day, 0-2 (higher = brighter).
-0 = Normal auto-exposure. 1 = Long mode: lets the camera use longer
-exposure times, so it is brighter and cleaner when there is little
-light. 2 = Long plus a brighter target (digital gain -> brightest but
-noisier).""",
-    ),
-    Setting(
-        "EXPOSURE_NIGHT_CORRIDOR",
-        2,
-        int,
-        """Corridor camera exposure at night / IR, 0-2 (higher = brighter).
-0 = Normal auto-exposure. 1 = Long mode: lets the camera use longer
-exposure times, so it is brighter and cleaner when there is little
-light. 2 = Long plus a brighter target (digital gain -> brightest but
-noisier).""",
     ),
     Setting(
         "EXPOSURE_BOX",
@@ -1186,16 +1153,16 @@ hidden_settings = [
     Setting("MICE_CHECKED_BY", "", str, "Who checked the mice last."),
     Setting(
         "CORRIDOR_EXPOSURE_DAY_VALUES",
-        [10000.0, 1.0],
+        [30000.0, 3.0],
         list[float],
-        """Corridor exposure time (µs) and gain learned by CORRIDOR_EXPOSURE_CONTROL
+        """Corridor exposure time (µs) and gain learned by the exposure control
 for the day lights, used when the day starts.""",
     ),
     Setting(
         "CORRIDOR_EXPOSURE_NIGHT_VALUES",
-        [30000.0, 2.0],
+        [60000.0, 10.0],
         list[float],
-        """Corridor exposure time (µs) and gain learned by CORRIDOR_EXPOSURE_CONTROL
+        """Corridor exposure time (µs) and gain learned by the exposure control
 for the night lights, used when the night starts.""",
     ),
     Setting(

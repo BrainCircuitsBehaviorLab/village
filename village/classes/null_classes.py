@@ -315,6 +315,12 @@ class NullCamera:
     y_position: int = -1
     trigger_event = threading.Event()
     items_to_draw: dict[str, Any]
+    # corridor exposure control, shown in the GUI
+    exposure_us: int = 0
+    analogue_gain: float = 0.0
+    background_level: float | None = None
+    exposure_target: float = 0.0
+    detection_paused: bool = False
 
     def start_camera(self) -> None:
         """Starts the camera."""

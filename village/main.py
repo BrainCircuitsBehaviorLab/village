@@ -225,7 +225,7 @@ def system_run() -> None:
             except queue.Empty:
                 pass
 
-            # CORRIDOR_EXPOSURE_CONTROL: its log messages and learned values
+            # corridor exposure control: its log messages and learned values
             cam_corridor.exposure_housekeeping()
 
             if (

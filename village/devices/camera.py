@@ -127,7 +127,7 @@ class LowFreqQPicamera2(QPicamera2):
 
 
 # --- Exposure level encoding ------------------------------------------------
-# The EXPOSURE_* settings are a single 0-2 brightness level (higher = brighter),
+# EXPOSURE_BOX is a single 0-2 brightness level (higher = brighter),
 # each packing an AeExposureMode + an ExposureValue bias:
 #     0 -> Normal, EV 0   (dimmest in low light: Normal caps exposure early)
 #     1 -> Long,   EV 0   (longer exposure -> brighter/cleaner under IR)
@@ -293,9 +293,9 @@ class Camera:
         self.area_extra_total: int = 0
         self._area_extra_timer: TimeUtils.Timer | None = None
 
-        # CORRIDOR_EXPOSURE_CONTROL (CORRIDOR only, see corridor_exposure.py):
-        # None while the camera's own auto exposure is used. Initialized
-        # before set_properties() below, which configures it.
+        # Exposure control of the corridor (CORRIDOR only, see
+        # corridor_exposure.py). Initialized before set_properties() below,
+        # which configures it.
         self.exposure_control: ExposureControl | None = None
         self.light_detector: LightChangeDetector | None = None
         self._exposure_day: bool | None = None  # light state it is tuned for
@@ -321,12 +321,10 @@ class Camera:
         # the current pause comes from a detected light change (not from a
         # day/night change): its end is logged
         self._light_change_pause = False
-        self.exposure_text = ""  # drawn on the corridor frame
         self.backgrounds_list: list[list[float]] = []
         self.exposures_list: list[int] = []
         self.gains_list: list[float] = []
         self.light_events_list: list[str] = []
-        self._exposure_in_csv = False
 
         if self.change:
             self.set_properties()
@@ -493,16 +491,15 @@ class Camera:
         self.cam.set_controls({"LensPosition": lensposition})
         self.cam.set_controls({"Sharpness": sharpness})
 
-        # exposure settings
-        if self.name == "CORRIDOR":
-            key = "EXPOSURE_DAY_CORRIDOR" if day else "EXPOSURE_NIGHT_CORRIDOR"
-        else:
-            key = "EXPOSURE_BOX"
-        value = settings.get(key)
-        ae_mode, ev, _mode_name = decode_exposure_setting(value)
-        self.cam.set_controls({"ExposureValue": ev, "AeExposureMode": ae_mode})
+        # exposure: the box uses the camera's own auto exposure, the corridor
+        # its own control (see corridor_exposure.py)
         if self.name == "CORRIDOR":
             self._configure_exposure_control(day)
+        else:
+            ae_mode, ev, _mode_name = decode_exposure_setting(
+                settings.get("EXPOSURE_BOX")
+            )
+            self.cam.set_controls({"ExposureValue": ev, "AeExposureMode": ae_mode})
 
     def start_stream(self) -> None:
         """Starts the live view of the camera in a web browser, at
@@ -764,7 +761,6 @@ class Camera:
         self.exposures_list = []
         self.gains_list = []
         self.light_events_list = []
-        self._exposure_in_csv = False
         self.frame_number = 0
         self.camera_timestamp_start = 0.0
         self._video_segments = []
@@ -859,8 +855,7 @@ class Camera:
         # The corridor is not trial-structured: its trial is always 0
         if self.name == "CORRIDOR":
             df = df.drop(columns="trial")
-            if self._exposure_in_csv:
-                df = self._add_exposure_columns(df)
+            df = self._add_exposure_columns(df)
 
         df.to_csv(self.path_csv, index=False, sep=";")
 
@@ -1328,8 +1323,6 @@ class Camera:
                 self.exposures_list.append(self.exposure_us)
                 self.gains_list.append(self.analogue_gain)
                 self.light_events_list.append(self.light_event)
-                if self.exposure_control is not None:
-                    self._exposure_in_csv = True
 
     def start_preview_window(self) -> QWidget:
         """Starts a low-frequency preview window for the GUI.
@@ -1497,7 +1490,7 @@ class Camera:
         """Checks if area 4 is empty."""
         return not self.detection_paused and self.counts[3] < self.zero_or_one_mouse
 
-    # ── CORRIDOR_EXPOSURE_CONTROL ────────────────────────────────────────────
+    # ── Corridor exposure control ────────────────────────────────────────────
 
     @property
     def detection_paused(self) -> bool:
@@ -1523,37 +1516,31 @@ class Camera:
             max_gain = max(min_gain, float(gain_range[1]))
         return ExposureLimits(min_us, frame_us, min_gain, max_gain)
 
+    @property
+    def exposure_target(self) -> float:
+        """The background brightness the exposure control keeps, from the
+        setting of the DETECTION_COLOR."""
+        if self.color == Color.BLACK:
+            return float(settings.get("CORRIDOR_TARGET_BLACK"))
+        return float(settings.get("CORRIDOR_TARGET_WHITE"))
+
+    @property
+    def background_level(self) -> float | None:
+        """The median background brightness of the corridor areas, None if
+        there is none measured."""
+        valid = [b for b in self.backgrounds if not np.isnan(b)]
+        return float(np.median(valid)) if valid else None
+
     def _configure_exposure_control(self, day: bool) -> None:
-        """Turns the exposure control on or off, from the settings. A new
-        light state (day/night) starts from the exposure learned for it, with
-        the detection paused until it settles."""
-        if settings.get("CORRIDOR_EXPOSURE_CONTROL") != Active.ON:
-            if self.exposure_control is not None:
-                self.exposure_control = None
-                self.light_detector = None
-                self._exposure_day = None
-                self.exposure_text = ""
-                self._set_auto_exposure(True)
-            return
+        """Sets the exposure control. A new light state (day/night) starts
+        from the exposure learned for it, with the detection paused until it
+        settles."""
         limits = self._exposure_limits()
-        target = float(
-            settings.get(
-                "CORRIDOR_BACKGROUND_TARGET_BLACK"
-                if self.color == Color.BLACK
-                else "CORRIDOR_BACKGROUND_TARGET_WHITE"
-            )
-        )
+        target = self.exposure_target
         control = self.exposure_control
+        self._set_manual_exposure()
         if control is None or self._exposure_day != day:
-            exposure_us: float
-            gain: float
-            if control is None and self.exposure_us > 0:
-                # turned ON while running: start from what the camera's auto
-                # exposure was using, an image like the one there was
-                exposure_us = float(self.exposure_us)
-                gain = max(self.analogue_gain, 1.0)
-            else:
-                exposure_us, gain = self._exposure_values[day][0:2]
+            exposure_us, gain = self._exposure_values[day][0:2]
             control = ExposureControl(
                 target,
                 limits,
@@ -1569,19 +1556,20 @@ class Camera:
                 round(CHANGE_WINDOW_S * self.framerate)
             )
             self._exposure_day = day
-            self._set_auto_exposure(False)
         else:
             control.target = target
             control.set_limits(limits)
         self._apply_exposure()
 
-    def _set_auto_exposure(self, on: bool) -> None:
-        """Turns the camera's own auto exposure on or off."""
+    def _set_manual_exposure(self) -> None:
+        """Turns the camera's own auto exposure off."""
         if "ExposureTimeMode" in self.cam.camera_controls:  # libcamera >= 0.5
-            mode = 0 if on else 1  # 0 = auto, 1 = manual
-            self.cam.set_controls({"ExposureTimeMode": mode, "AnalogueGainMode": mode})
+            manual = 1  # 0 = auto, 1 = manual
+            self.cam.set_controls(
+                {"ExposureTimeMode": manual, "AnalogueGainMode": manual}
+            )
         else:
-            self.cam.set_controls({"AeEnable": on})
+            self.cam.set_controls({"AeEnable": False})
 
     def _apply_exposure(self) -> None:
         """Sends the exposure of the control to the camera (it takes effect a
@@ -1639,7 +1627,6 @@ class Camera:
                         "detection paused",
                     )
                 )
-                self._set_exposure_text()
                 return
 
         was_paused = control.paused
@@ -1676,19 +1663,6 @@ class Camera:
                 float(control.exposure_us),
                 control.gain,
             ]
-        self._set_exposure_text()
-
-    def _set_exposure_text(self) -> None:
-        """The exposure info drawn on the corridor frame."""
-        valid = [b for b in self.backgrounds if not np.isnan(b)]
-        background = f"{np.median(valid):.0f}" if valid else "-"
-        text = (
-            f"exp {self.exposure_us / 1000:.1f}ms  gain {self.analogue_gain:.1f}  "
-            f"bg {background}"
-        )
-        if self.detection_paused:
-            text += "  PAUSED"
-        self.exposure_text = text
 
     def exposure_housekeeping(self) -> None:
         """Called every second from the background thread: writes the exposure
@@ -1715,7 +1689,7 @@ class Camera:
                 self._exposure_saved[day] = values
 
     def _add_exposure_columns(self, df: pd.DataFrame) -> pd.DataFrame:
-        """Adds the CORRIDOR_EXPOSURE_CONTROL columns to the corridor CSV:
+        """Adds the exposure control columns to the corridor CSV:
         the background of each area, exposure time, gain and light events."""
         n = len(df)
         backgrounds = list(self.backgrounds_list)[:n]

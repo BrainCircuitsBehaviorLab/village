@@ -204,7 +204,17 @@ class Settings:
 
     # Keys of settings that no longer exist: removed from storage on startup so
     # systems upgraded from an older version don't keep an orphan value.
-    _obsolete_keys = frozenset({"GITHUB_REPOSITORY_EXAMPLES"})
+    _obsolete_keys = frozenset(
+        {
+            "GITHUB_REPOSITORY_EXAMPLES",
+            # the corridor exposure is always controlled by the system now
+            "EXPOSURE_DAY_CORRIDOR",
+            "EXPOSURE_NIGHT_CORRIDOR",
+            "CORRIDOR_EXPOSURE_CONTROL",
+            "CORRIDOR_BACKGROUND_TARGET_BLACK",
+            "CORRIDOR_BACKGROUND_TARGET_WHITE",
+        }
+    )
 
     # Values that no longer exist, replaced on startup by the current one. Older
     # versions had ARDUINO and RASPBERRY as behavior controllers; both are OTHER

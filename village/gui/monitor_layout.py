@@ -302,8 +302,6 @@ class LabelButtons:
             "subject_limit": 1,
             "lens_position": -1,
             "sharpness": -1,
-            "exposure_day": -1,
-            "exposure_night": -1,
             "exposure": -1,
         }
         self.mapping_dict_max = {
@@ -318,8 +316,6 @@ class LabelButtons:
             "subject_limit": 1000000,
             "lens_position": 10,
             "sharpness": 16,
-            "exposure_day": 2,
-            "exposure_night": 2,
             "exposure": 2,
         }
         self.mapping_dict_increase = {
@@ -334,8 +330,6 @@ class LabelButtons:
             "subject_limit": "\u2191",
             "lens_position": "\u2191",
             "sharpness": "\u2191",
-            "exposure_day": "\u2191",
-            "exposure_night": "\u2191",
             "exposure": "\u2191",
         }
         self.mapping_dict_decrease = {
@@ -350,8 +344,6 @@ class LabelButtons:
             "subject_limit": "\u2193",
             "lens_position": "\u2193",
             "sharpness": "\u2193",
-            "exposure_day": "\u2193",
-            "exposure_night": "\u2193",
             "exposure": "\u2193",
         }
 
@@ -442,8 +434,6 @@ class LabelButtons:
                 "thr_night",
                 "empty_limit",
                 "subject_limit",
-                "exposure_day",
-                "exposure_night",
                 "exposure",
             ]:
                 self.label_value += 1
@@ -475,8 +465,6 @@ class LabelButtons:
                 "thr_night",
                 "empty_limit",
                 "subject_limit",
-                "exposure_day",
-                "exposure_night",
                 "exposure",
             ]:
                 self.label_value -= 1
@@ -508,8 +496,6 @@ class LabelButtons:
             "EXPOSURE_BOX",
             "LENS_POSITION_CORRIDOR",
             "SHARPNESS_CORRIDOR",
-            "EXPOSURE_DAY_CORRIDOR",
-            "EXPOSURE_NIGHT_CORRIDOR",
         ]:
             settings.set(self.name, self.label_value)
         else:
@@ -1805,6 +1791,9 @@ class DetectionLayout(Layout):
             active = settings.get(usage_key) != AreaActive.OFF
             label.setVisible(active and area_index in manager.custom_areas)
 
+        if manager.use_of_corridor:
+            self.update_exposure_values()
+
         # corridor day/night: re-apply only when the effective day/night changes
         is_day = manager.corridor_cycle_is_day
         if is_day == self._dim_is_day:
@@ -1812,12 +1801,27 @@ class DetectionLayout(Layout):
         self._dim_is_day = is_day
         for lb in self.lbs:
             direction = lb.direction
-            if direction in ("thr_night", "exposure_night"):
+            if direction == "thr_night":
                 lb.set_dimmed(is_day)  # night controls: dim when effectively day
-            elif direction == "exposure_day":
-                lb.set_dimmed(not is_day)  # day control: dim when effectively night
             elif direction == "thr_day" and "CORRIDOR" in lb.name:
                 lb.set_dimmed(not is_day)  # corridor day threshold: dim at night
+
+    def update_exposure_values(self) -> None:
+        """Shows the current exposure of the corridor camera."""
+        exposure_us = cam_corridor.exposure_us
+        gain = cam_corridor.analogue_gain
+        background = cam_corridor.background_level
+        self.exposure_values["exposure"].setText(
+            f"{exposure_us / 1000:.1f} ms" if exposure_us else "-"
+        )
+        self.exposure_values["gain"].setText(f"{gain:.1f}" if gain else "-")
+        measured = "-" if background is None else f"{background:.0f}"
+        self.exposure_values["background"].setText(
+            f"{measured} / {cam_corridor.exposure_target:.0f}"
+        )
+        self.exposure_paused_label.setText(
+            "detection PAUSED" if cam_corridor.detection_paused else ""
+        )
 
     def draw_mice_buttons(self, name: str, row: int, column: int) -> None:
         """Draws detection limit buttons.
@@ -1949,30 +1953,38 @@ class DetectionLayout(Layout):
             )
             self.lbs.append(lb)
             row += 2
-            lb = LabelButtons(
-                "EXPOSURE_DAY_CORRIDOR",
-                "exposure_day",
+            # the exposure is set by the system (see corridor_exposure.py):
+            # shown here, not editable
+            self.exposure_values: dict[str, Label] = {}
+            for name, description in (
+                ("exposure", "Exposure time of the corridor camera."),
+                ("gain", "Analogue gain of the corridor camera."),
+                (
+                    "background",
+                    "Median brightness of the background of the corridor areas "
+                    "(the pixels that are not an animal) / the target "
+                    "(CORRIDOR_TARGET_BLACK or CORRIDOR_TARGET_WHITE). The "
+                    "system adjusts the exposure time and the gain to keep it "
+                    "at the target.",
+                ),
+            ):
+                self.create_and_add_label(
+                    name, row, column, width, 2, color, description=description
+                )
+                self.exposure_values[name] = self.create_and_add_label(
+                    "", row, column + width, 9, 2, color, right_aligment=True
+                )
+                row += 2
+            self.exposure_paused_label = self.create_and_add_label(
+                "",
                 row,
                 column,
-                width + 2,
-                color,
-                self,
-                width2=2,
+                width + 9,
+                2,
+                "red",
+                description="The detection pauses while the exposure settles "
+                "after a light change or a day/night change: no door moves.",
             )
-            self.lbs.append(lb)
-            row += 2
-            lb = LabelButtons(
-                "EXPOSURE_NIGHT_CORRIDOR",
-                "exposure_night",
-                row,
-                column,
-                width + 2,
-                color,
-                self,
-                width2=2,
-            )
-            self.lbs.append(lb)
-            row += 2
 
         row = 2
         column = 102
