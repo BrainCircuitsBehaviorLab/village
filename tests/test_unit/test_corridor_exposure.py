@@ -1,6 +1,8 @@
 """Tests for village/scripts/corridor_exposure.py (the exposure control of the
 corridor camera), with a simulated camera instead of a real one."""
 
+from collections import deque
+
 import numpy as np
 import pytest
 
@@ -21,6 +23,9 @@ from village.scripts.corridor_exposure import (
 # as the corridor camera at 10 fps: up to the frame duration, gain up to 16
 LIMITS = ExposureLimits(min_us=100, max_us=100000, min_gain=1.0, max_gain=16.0)
 FPS = 10
+# frames until the camera applies a new exposure, as measured on a real
+# corridor camera at 10 fps (its queue of buffers plus the sensor delay)
+LATENCY = 9
 
 
 class FakeCorridor:
@@ -30,6 +35,8 @@ class FakeCorridor:
 
     def __init__(self, lights: list[float]) -> None:
         self.lights = list(lights)
+        # exposures sent and not applied yet, oldest first
+        self.pipeline: deque[float] | None = None
 
     def backgrounds(self, total: float) -> list[float]:
         return [min(255.0, light * (total / 10000) ** 0.5) for light in self.lights]
@@ -41,20 +48,27 @@ class FakeCorridor:
         ]
 
 
+def frame(control: ExposureControl, corridor: FakeCorridor, t: float) -> float:
+    """Feeds one frame, from a camera that applies a new exposure LATENCY
+    frames later and reports in the metadata the one each frame was taken
+    with, as a real one does. Returns the time of the next frame."""
+    sent = control.exposure_us * control.gain
+    if corridor.pipeline is None:
+        corridor.pipeline = deque([sent] * LATENCY)
+    corridor.pipeline.append(sent)
+    applied = corridor.pipeline.popleft()
+    t += 1 / FPS
+    control.update(corridor.measures(applied), t, applied)
+    return t
+
+
 def run(
     control: ExposureControl, corridor: FakeCorridor, seconds: float, t0: float = 0.0
 ) -> float:
-    """Feeds `seconds` of frames; the camera applies a new exposure 2 frames
-    later, as a real one does. Returns the time reached."""
-    applied = [control.total] * 3
+    """Feeds `seconds` of frames (see frame()). Returns the time reached."""
     t = t0
-    for _ in range(int(seconds * FPS)):
-        t += 1 / FPS
-        if control.update(corridor.measures(applied[0]), t):
-            applied.append(control.total)
-        else:
-            applied.append(applied[-1])
-        applied.pop(0)
+    for _ in range(int(round(seconds * FPS))):
+        t = frame(control, corridor, t)
     return t
 
 
@@ -213,10 +227,10 @@ def test_saturation_lowers_the_exposure_at_once():
 def test_too_dark_is_reported_once_after_a_minute_at_the_maximum():
     corridor = FakeCorridor([5, 5, 5, 5])
     control = ExposureControl(150, LIMITS, 10000, 1.0, FPS)
-    t = run(control, corridor, 40)  # it reaches the maximum in less than 30 s
+    t = run(control, corridor, 60)  # it reaches the maximum in less than 50 s
     assert control.total == LIMITS.max_total
     assert control.events() == []  # not a minute there yet
-    t = run(control, corridor, 50, t)
+    t = run(control, corridor, 60, t)
     assert control.events() == ["too_dark"]
     run(control, corridor, 60, t)
     assert control.events() == []
@@ -236,7 +250,8 @@ def test_close_to_the_target_at_the_maximum_is_not_too_dark():
 def test_too_dark_is_not_reported_if_the_light_comes_back_in_time():
     corridor = FakeCorridor([5, 5, 5, 5])
     control = ExposureControl(150, LIMITS, 10000, 1.0, FPS)
-    t = run(control, corridor, 60)
+    t = run(control, corridor, 80)
+    assert control.total == LIMITS.max_total
     corridor.lights = [12, 12, 12, 12]  # brighter: at the target at the maximum
     t = run(control, corridor, 30, t)
     corridor.lights = [5, 5, 5, 5]
@@ -305,23 +320,64 @@ def test_a_new_period_with_reflections_converges_without_oscillating():
     run(right, corridor, 30)
     control = ExposureControl(150, LIMITS, right.total * 3, 1.0, FPS)
     control.start_pause(0.0)
-    applied = [control.total] * 3
+    corridor.pipeline = None  # a camera already at the new exposure
     totals = []
     t = 0.0
     while control.paused:
-        t += 1 / FPS
-        if control.update(corridor.measures(applied[0]), t):
-            applied.append(control.total)
-        else:
-            applied.append(applied[-1])
-        applied.pop(0)
+        t = frame(control, corridor, t)
         totals.append(control.total)
     assert control.events() == ["pause_end"]
     assert min(totals) > 0.5 * right.total  # no plunge
-    changes = np.sign(np.diff([x for i, x in enumerate(totals) if i % 4 == 0]))
+    changes = np.sign(np.diff(totals))
     changes = changes[changes != 0]
     assert (np.diff(changes) != 0).sum() <= 1  # at most one change of direction
     assert level(control, corridor) == pytest.approx(150, rel=0.15)
+
+
+def test_after_light_changes_the_pause_ends_in_time_and_nothing_oscillates():
+    """With the latency of a real camera: a step decided on frames still
+    taken with the previous exposure would correct the same error twice."""
+    for factor in (1.8, 0.5, 0.22, 3.0):
+        corridor = FakeCorridor([100, 110, 120, 130])
+        control = ExposureControl(150, LIMITS, 5000, 1.0, FPS)
+        t = run(control, corridor, 60)
+        before = level(control, corridor)
+        corridor.lights = [light * factor for light in corridor.lights]
+        control.light_change(level(control, corridor) / before, t)
+        totals = []
+        while control.paused:
+            t = frame(control, corridor, t)
+            totals.append(control.total)
+        assert control.events() == ["pause_end"], factor
+        for _ in range(30 * FPS):
+            t = frame(control, corridor, t)
+            totals.append(control.total)
+        changes = np.sign(np.diff(totals))
+        changes = changes[changes != 0]
+        assert (np.diff(changes) != 0).sum() <= 1, factor  # no back and forth
+        assert level(control, corridor) == pytest.approx(150, rel=0.05), factor
+
+
+def test_no_step_until_the_camera_applies_the_previous_one():
+    corridor = FakeCorridor([50, 50, 50, 50])  # too dark
+    control = ExposureControl(150, LIMITS, 10000, 1.0, FPS)
+    old = control.exposure_us * control.gain
+    t = 0.0
+    for _ in range(FPS):
+        t += 1 / FPS
+        control.update(corridor.measures(old), t, old)
+    stepped = control.total
+    assert stepped > old
+    # the camera keeps reporting the old exposure: no new step meanwhile
+    for _ in range(int(1.5 * FPS)):
+        t += 1 / FPS
+        control.update(corridor.measures(old), t, old)
+    assert control.total == stepped
+    # until APPLY_TIMEOUT_S, in case it never reports it exactly
+    for _ in range(2 * FPS):
+        t += 1 / FPS
+        control.update(corridor.measures(old), t, old)
+    assert control.total > stepped
 
 
 def test_the_relation_learned_before_is_used_without_background():

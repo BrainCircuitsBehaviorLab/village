@@ -302,7 +302,7 @@ class LabelButtons:
             "subject_limit": 1,
             "lens_position": -1,
             "sharpness": -1,
-            "exposure": -1,
+            "ev": -1,
         }
         self.mapping_dict_max = {
             "left": width_res,
@@ -316,8 +316,10 @@ class LabelButtons:
             "subject_limit": 1000000,
             "lens_position": 10,
             "sharpness": 16,
-            "exposure": 2,
+            "ev": 2.0,
         }
+        # the minimum is 0 unless set here
+        self.mapping_dict_min = {"ev": -2.0}
         self.mapping_dict_increase = {
             "left": "\u2192",
             "top": "\u2193",
@@ -330,7 +332,7 @@ class LabelButtons:
             "subject_limit": "\u2191",
             "lens_position": "\u2191",
             "sharpness": "\u2191",
-            "exposure": "\u2191",
+            "ev": "\u2191",
         }
         self.mapping_dict_decrease = {
             "left": "\u2190",
@@ -344,11 +346,12 @@ class LabelButtons:
             "subject_limit": "\u2193",
             "lens_position": "\u2193",
             "sharpness": "\u2193",
-            "exposure": "\u2193",
+            "ev": "\u2193",
         }
 
         self.index: int = self.mapping_dict_index[direction]
-        self.max: int = self.mapping_dict_max[direction]
+        self.max: float = self.mapping_dict_max[direction]
+        self.min: float = self.mapping_dict_min.get(direction, 0)
         self.increase: str = self.mapping_dict_increase[direction]
         self.decrease: str = self.mapping_dict_decrease[direction]
         if self.index == -1:
@@ -434,9 +437,10 @@ class LabelButtons:
                 "thr_night",
                 "empty_limit",
                 "subject_limit",
-                "exposure",
             ]:
                 self.label_value += 1
+            elif self.direction == "ev":
+                self.label_value = round(self.label_value + 0.5, 1)
             else:
                 self.label_value += 0.1
                 self.label_value = round(self.label_value, 1)
@@ -444,7 +448,7 @@ class LabelButtons:
 
     def decrease_value(self) -> None:
         """Decreases the value of the setting safely."""
-        if self.label_value > 0:
+        if self.label_value > self.min:
             if (
                 self.direction == "right"
                 and self.label_value
@@ -465,9 +469,10 @@ class LabelButtons:
                 "thr_night",
                 "empty_limit",
                 "subject_limit",
-                "exposure",
             ]:
                 self.label_value -= 1
+            elif self.direction == "ev":
+                self.label_value = round(self.label_value - 0.5, 1)
             else:
                 self.label_value -= 0.1
                 self.label_value = round(self.label_value, 1)
@@ -493,7 +498,7 @@ class LabelButtons:
         if self.name in [
             "LENS_POSITION_BOX",
             "SHARPNESS_BOX",
-            "EXPOSURE_BOX",
+            "EV_BOX",
             "LENS_POSITION_CORRIDOR",
             "SHARPNESS_CORRIDOR",
         ]:
@@ -2020,8 +2025,8 @@ class DetectionLayout(Layout):
         row += 2
 
         lb = LabelButtons(
-            "EXPOSURE_BOX",
-            "exposure",
+            "EV_BOX",
+            "ev",
             row,
             column,
             width,

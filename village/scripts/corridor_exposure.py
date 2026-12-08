@@ -18,7 +18,11 @@ DETECTION_COLOR).
   has changed (a mouse changes one or two areas only).
 - ExposureControl: a slow loop (one step per second, with a deadband and
   limited steps) and, after a light change, a jump plus a fast loop while
-  the detection is paused.
+  the detection is paused. The camera applies a new exposure almost a second
+  later (about 9 frames at 10 fps), so after each change the frames are not
+  used until their metadata shows it applied: deciding on frames still taken
+  with the previous exposure would correct the same error twice and
+  oscillate.
 - split_exposure(): at a moderate BASE_GAIN, the exposure time does the
   work (in multiples of 10 ms above 10 ms, so mains-powered room lights do
   not flicker); only when it reaches its maximum does the gain go up, and
@@ -50,10 +54,20 @@ FLICKER_PERIOD_US = 10000
 # an exposure ratio; their own steps correct what it gets wrong.
 GAMMA = 2.2
 
-# Slow loop: one step per second, nothing within DEADBAND of the target, and
-# SLOW_FRACTION of the error corrected per step, limited to SLOW_STEP.
+# A new exposure reaches the frames some frames later (the queue of buffers
+# of the camera plus the delay of the sensor: about 9 frames at 10 fps).
+# After each change the frames are not used until their metadata shows it
+# applied (exposure time x gain within APPLIED_TOLERANCE of what was sent),
+# or until APPLY_TIMEOUT_S anyway, in case the camera never reports it
+# exactly.
+APPLIED_TOLERANCE = 0.03
+APPLY_TIMEOUT_S = 2.0
+
+# Slow loop: one step per second of frames taken with the current exposure,
+# nothing within DEADBAND of the target, and SLOW_FRACTION of the error
+# corrected per step, limited to SLOW_STEP.
 DEADBAND = 0.04
-SLOW_FRACTION = 0.5
+SLOW_FRACTION = 0.7
 SLOW_STEP = (0.8, 1.25)
 
 # Background pixels at SATURATION_LEVEL or above: if more than
@@ -80,15 +94,14 @@ CHANGE_MIN_AREAS = 3
 # Percentile values under this are too dark for a ratio to mean anything
 CHANGE_MIN_LEVEL = 5.0
 
-# Pause after a light change: a fast step every FAST_STEP_FRAMES frames
-# (enough for the camera to apply the previous one), FAST_FRACTION of the
-# error per step, limited to FAST_STEP (and the jump that starts it to
-# JUMP_STEP). It ends after PAUSE_MIN_S once the background is within
-# PAUSE_TOLERANCE of the target in two checks in a row, or after PAUSE_MAX_S
-# anyway.
-FAST_STEP_FRAMES = 4
-FAST_FRACTION = 0.6
-FAST_STEP = (0.5, 2.0)
+# Pause after a light change: a fast step every FAST_STEP_FRAMES frames taken
+# with the previous step applied, FAST_FRACTION of the error per step,
+# limited to FAST_STEP (and the jump that starts it to JUMP_STEP). It ends
+# after PAUSE_MIN_S once the background is within PAUSE_TOLERANCE of the
+# target in two checks in a row, or after PAUSE_MAX_S anyway.
+FAST_STEP_FRAMES = 2
+FAST_FRACTION = 0.8
+FAST_STEP = (0.25, 4.0)
 JUMP_STEP = (0.25, 4.0)
 PAUSE_MIN_S = 1.0
 PAUSE_MAX_S = 5.0
@@ -282,7 +295,8 @@ class LightChangeDetector:
 class ExposureControl:
     """Keeps the background of the corridor areas at a target brightness.
 
-    Feed it every frame with update(); when it returns True, apply
+    Feed it every frame with update(), with the exposure time x gain the
+    frame was taken with (from its metadata); when it returns True, apply
     exposure_us and gain to the camera. events() gives what happened
     (pause ended, limits reached...) for the log.
     """
@@ -324,6 +338,11 @@ class ExposureControl:
         self._limit_since = 0.0
         self._limit_reported = False
         self._events: list[str] = []
+        # the exposure time x gain last sent, and whether the frames still
+        # come with the one before (see APPLIED_TOLERANCE)
+        self._sent: float | None = None
+        self._waiting = False
+        self._wait_frames = 0
 
     # ── values ──────────────────────────────────────────────────────────────
 
@@ -370,16 +389,27 @@ class ExposureControl:
 
     # ── frames ──────────────────────────────────────────────────────────────
 
-    def update(self, measures: list[AreaMeasure], now: float) -> bool:
+    def update(
+        self, measures: list[AreaMeasure], now: float, applied: float | None = None
+    ) -> bool:
         """Feeds the measures of one frame.
 
         Args:
             measures (list[AreaMeasure]): One per area.
             now (float): Monotonic time.
+            applied (float | None): Exposure time (µs) x gain the frame was
+                taken with, from its metadata. None if unknown: the frame is
+                then taken as having the last exposure sent.
 
         Returns:
             bool: True if the exposure changed and must be applied.
         """
+        if self._waiting_for(applied):
+            # taken with an exposure that is not the current one: no use
+            if self.paused:
+                self._pause_timed_out(now)
+            return False
+
         backgrounds = [m.background for m in measures if m.background is not None]
         level = (
             float(np.median(backgrounds))
@@ -429,9 +459,7 @@ class ExposureControl:
     ) -> bool:
         assert self.paused_since is not None
         elapsed = now - self.paused_since
-        if elapsed >= PAUSE_MAX_S:
-            self.paused_since = None
-            self._events.append("pause_timeout")
+        if self._pause_timed_out(now):
             return False
         self._pause_frames += 1
         if self._pause_frames % FAST_STEP_FRAMES != 0:
@@ -456,6 +484,39 @@ class ExposureControl:
             return False
         factor = min(max(ratio ** (GAMMA * FAST_FRACTION), FAST_STEP[0]), FAST_STEP[1])
         return self._step(factor, 0)
+
+    def _pause_timed_out(self, now: float) -> bool:
+        """Ends the pause if it has lasted PAUSE_MAX_S."""
+        assert self.paused_since is not None
+        if now - self.paused_since < PAUSE_MAX_S:
+            return False
+        self.paused_since = None
+        self._events.append("pause_timeout")
+        return True
+
+    def _waiting_for(self, applied: float | None) -> bool:
+        """True while the frames come with an exposure older than the last
+        one sent. A new exposure sent starts a new wait, and the frames
+        counted for the next step start again after it."""
+        sent = self.exposure_us * self.gain
+        if self._sent is None or not math.isclose(sent, self._sent):
+            self._sent = sent
+            self._waiting = True
+            self._wait_frames = 0
+            self._pause_frames = 0
+            self._levels = []
+            self._frames = 0
+        if not self._waiting:
+            return False
+        if (
+            applied is None
+            or abs(applied / sent - 1) <= APPLIED_TOLERANCE
+            or self._wait_frames >= APPLY_TIMEOUT_S * self.fps
+        ):
+            self._waiting = False
+            return False
+        self._wait_frames += 1
+        return True
 
     def _unmasked_level(self, percentile: float | None) -> float | None:
         """The background estimated from the unmasked percentile, through

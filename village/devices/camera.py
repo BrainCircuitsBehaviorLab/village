@@ -126,25 +126,6 @@ class LowFreqQPicamera2(QPicamera2):
         painter.restore()
 
 
-# --- Exposure level encoding ------------------------------------------------
-# EXPOSURE_BOX is a single 0-2 brightness level (higher = brighter),
-# each packing an AeExposureMode + an ExposureValue bias:
-#     0 -> Normal, EV 0   (dimmest in low light: Normal caps exposure early)
-#     1 -> Long,   EV 0   (longer exposure -> brighter/cleaner under IR)
-#     2 -> Long,   EV +1  (brighter target, uses digital gain -> brightest/noisier)
-# AeExposureMode int values: 0 = Normal, 2 = Long.
-
-
-def decode_exposure_setting(value: int) -> tuple[int, float, str]:
-    """Decode a 0-2 exposure level into (AeExposureMode, ExposureValue, name)."""
-    level = int(round(value))
-    if level <= 0:
-        return 0, 0.0, "normal EV0"
-    if level == 1:
-        return 2, 0.0, "long EV0"
-    return 2, 1.0, "long EV+1"
-
-
 # the camera class
 class Camera:
     """Controls a Picamera2 device, handles recording, and performs real-time detection.
@@ -491,15 +472,18 @@ class Camera:
         self.cam.set_controls({"LensPosition": lensposition})
         self.cam.set_controls({"Sharpness": sharpness})
 
-        # exposure: the box uses the camera's own auto exposure, the corridor
-        # its own control (see corridor_exposure.py)
+        # exposure: the box uses the camera's own auto exposure (normal mode,
+        # with the EV_BOX compensation), the corridor its own control (see
+        # corridor_exposure.py)
         if self.name == "CORRIDOR":
             self._configure_exposure_control(day)
         else:
-            ae_mode, ev, _mode_name = decode_exposure_setting(
-                settings.get("EXPOSURE_BOX")
+            self.cam.set_controls(
+                {
+                    "AeExposureMode": controls.AeExposureModeEnum.Normal,
+                    "ExposureValue": float(settings.get("EV_BOX")),
+                }
             )
-            self.cam.set_controls({"ExposureValue": ev, "AeExposureMode": ae_mode})
 
     def start_stream(self) -> None:
         """Starts the live view of the camera in a web browser, at
@@ -1630,7 +1614,12 @@ class Camera:
                 return
 
         was_paused = control.paused
-        if control.update(measures, now):
+        applied = (
+            self.exposure_us * self.analogue_gain
+            if self.exposure_us > 0 and self.analogue_gain > 0
+            else None
+        )
+        if control.update(measures, now, applied):
             self._apply_exposure()
         if control.paused:
             self.light_event = "pause"

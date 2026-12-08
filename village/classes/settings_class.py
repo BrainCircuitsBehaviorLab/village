@@ -207,6 +207,8 @@ class Settings:
     _obsolete_keys = frozenset(
         {
             "GITHUB_REPOSITORY_EXAMPLES",
+            # replaced by EV_BOX
+            "EXPOSURE_BOX",
             # the corridor exposure is always controlled by the system now
             "EXPOSURE_DAY_CORRIDOR",
             "EXPOSURE_NIGHT_CORRIDOR",

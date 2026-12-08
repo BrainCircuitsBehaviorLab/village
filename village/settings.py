@@ -1006,13 +1006,15 @@ day/night; DAY = always use day values and lights; NIGHT = always use night
 values and lights.""",
     ),
     Setting(
-        "EXPOSURE_BOX",
-        0,
-        int,
-        """Box camera exposure, 0-2 (higher = brighter). 0 = Normal auto-exposure.
-1 = Long mode: lets the camera use longer exposure times, so it is
-brighter and cleaner when there is little light. 2 = Long plus a
-brighter target (digital gain -> brightest but noisier).""",
+        "EV_BOX",
+        0.0,
+        float,
+        """Brightness compensation of the box camera's auto-exposure, in EV
+steps from -2 to +2: each +1 doubles the light (exposure time x gain) the
+auto-exposure aims for, each -1 halves it (+0.5 is about x1.4). 0 = the
+camera's own choice. It cannot brighten the image once the exposure time is
+at its maximum (the frame duration) and the gain at the maximum of the
+camera.""",
     ),
 ]
 
