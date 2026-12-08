@@ -7,6 +7,7 @@ import pytest
 from village.scripts.corridor_exposure import (
     BASE_GAIN,
     FLICKER_PERIOD_US,
+    LIMIT_REPORT_S,
     PAUSE_MAX_S,
     AreaMeasure,
     ExposureControl,
@@ -209,14 +210,38 @@ def test_saturation_lowers_the_exposure_at_once():
     assert control.total == pytest.approx(7000)
 
 
-def test_too_dark_is_reported_once():
+def test_too_dark_is_reported_once_after_a_minute_at_the_maximum():
     corridor = FakeCorridor([5, 5, 5, 5])
     control = ExposureControl(150, LIMITS, 10000, 1.0, FPS)
-    run(control, corridor, 60)
+    t = run(control, corridor, 40)  # it reaches the maximum in less than 30 s
     assert control.total == LIMITS.max_total
+    assert control.events() == []  # not a minute there yet
+    t = run(control, corridor, 50, t)
     assert control.events() == ["too_dark"]
-    run(control, corridor, 10, 60)
+    run(control, corridor, 60, t)
     assert control.events() == []
+
+
+def test_close_to_the_target_at_the_maximum_is_not_too_dark():
+    # at the maximum the background is 10% below the target: good enough
+    max_level = 150 * 0.9
+    light = max_level / (LIMITS.max_total / 10000) ** 0.5
+    corridor = FakeCorridor([light] * 4)
+    control = ExposureControl(150, LIMITS, 10000, 1.0, FPS)
+    run(control, corridor, 2 * LIMIT_REPORT_S)
+    assert control.total == LIMITS.max_total
+    assert control.events() == []
+
+
+def test_too_dark_is_not_reported_if_the_light_comes_back_in_time():
+    corridor = FakeCorridor([5, 5, 5, 5])
+    control = ExposureControl(150, LIMITS, 10000, 1.0, FPS)
+    t = run(control, corridor, 60)
+    corridor.lights = [12, 12, 12, 12]  # brighter: at the target at the maximum
+    t = run(control, corridor, 30, t)
+    corridor.lights = [5, 5, 5, 5]
+    t = run(control, corridor, 40, t)
+    assert control.events() == []  # never a whole minute too dark in a row
 
 
 # ── ExposureControl: light changes and pauses ──────────────────────────────
@@ -251,7 +276,7 @@ def test_a_pause_ends_after_the_maximum_anyway():
         control.update(measures, t)
     assert not control.paused
     assert t == pytest.approx(PAUSE_MAX_S, abs=0.2)
-    assert control.events() == ["too_dark", "pause_timeout"]
+    assert control.events() == ["pause_timeout"]
 
 
 def test_dilate_widens_the_mask_in_every_direction():

@@ -92,6 +92,12 @@ JUMP_STEP = (0.25, 4.0)
 PAUSE_MIN_S = 1.0
 PAUSE_MAX_S = 5.0
 PAUSE_TOLERANCE = 0.15
+# "Too dark" / "too bright": at the maximum (minimum) exposure and gain, the
+# background stays more than LIMIT_TOLERANCE below (above) the target for
+# LIMIT_REPORT_S. Close to the target at the limit is good enough, not an
+# error.
+LIMIT_TOLERANCE = 0.15
+LIMIT_REPORT_S = 60.0
 # Smoothing of the percentile/background relation used during a pause
 K_SMOOTHING = 0.05
 
@@ -313,7 +319,9 @@ class ExposureControl:
         self._cooldown = 0
         self._pause_good = 0
         self._pause_frames = 0
-        self._limit = ""
+        self._limit = ""  # "too_dark" / "too_bright" / "" right now
+        self._limit_since = 0.0
+        self._limit_reported = False
         self._events: list[str] = []
 
     # ── values ──────────────────────────────────────────────────────────────
@@ -402,6 +410,7 @@ class ExposureControl:
             level = self._unmasked_level(percentile)
         if level is not None:
             self._levels.append(level)
+            self._check_limits(level, now)
         self._frames += 1
         if self._frames < self.fps:
             return False
@@ -410,7 +419,6 @@ class ExposureControl:
             return False  # nothing measured in this second
         ratio = self.target / float(np.median(levels))
         if abs(ratio - 1) <= DEADBAND:
-            self._limit = ""
             return False
         factor = min(max(ratio ** (GAMMA * SLOW_FRACTION), SLOW_STEP[0]), SLOW_STEP[1])
         return self._step(factor, 0)
@@ -458,18 +466,33 @@ class ExposureControl:
             return None
         return percentile / self.k if self.k else percentile
 
-    def _step(self, factor: float, cooldown: int) -> bool:
-        if (factor < 1 and self._limit == "max") or (
-            factor > 1 and self._limit == "min"
+    def _check_limits(self, level: float, now: float) -> None:
+        """Reports "too_dark" ("too_bright") once when, at the maximum
+        (minimum) exposure and gain, the background stays more than
+        LIMIT_TOLERANCE below (above) the target for LIMIT_REPORT_S. It can
+        report again after it gets out of that situation."""
+        at_max = math.isclose(self.total, self.limits.max_total)
+        at_min = math.isclose(self.total, self.limits.min_total)
+        if at_max and level < self.target * (1 - LIMIT_TOLERANCE):
+            limit = "too_dark"
+        elif at_min and level > self.target * (1 + LIMIT_TOLERANCE):
+            limit = "too_bright"
+        else:
+            limit = ""
+        if limit != self._limit:
+            self._limit = limit
+            self._limit_since = now
+            self._limit_reported = False
+        elif (
+            limit
+            and not self._limit_reported
+            and now - self._limit_since >= LIMIT_REPORT_S
         ):
-            self._limit = ""  # moving away from the limit: it can warn again
+            self._events.append(limit)
+            self._limit_reported = True
+
+    def _step(self, factor: float, cooldown: int) -> bool:
         new_total = self._clamp(self.total * factor)
-        if factor > 1 and new_total >= self.limits.max_total and self._limit != "max":
-            self._limit = "max"
-            self._events.append("too_dark")
-        elif factor < 1 and new_total <= self.limits.min_total and self._limit != "min":
-            self._limit = "min"
-            self._events.append("too_bright")
         self._cooldown = cooldown
         if math.isclose(new_total, self.total):
             return False

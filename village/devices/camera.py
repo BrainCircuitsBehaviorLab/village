@@ -318,6 +318,9 @@ class Camera:
         self.analogue_gain = 0.0  # from the frame metadata
         self.backgrounds: list[float] = [float("nan")] * 4
         self.light_event = ""  # "change" / "pause" / ""
+        # the current pause comes from a detected light change (not from a
+        # day/night change): its end is logged
+        self._light_change_pause = False
         self.exposure_text = ""  # drawn on the corridor frame
         self.backgrounds_list: list[list[float]] = []
         self.exposures_list: list[int] = []
@@ -1560,6 +1563,7 @@ class Camera:
                 k=self._exposure_k[day],
             )
             control.start_pause(time.monotonic())
+            self._light_change_pause = False  # a day/night change
             self.exposure_control = control
             self.light_detector = LightChangeDetector(
                 round(CHANGE_WINDOW_S * self.framerate)
@@ -1627,6 +1631,7 @@ class Camera:
                 control.light_change(ratio, now)
                 self._apply_exposure()
                 self.light_event = "change"
+                self._light_change_pause = True
                 self._exposure_messages.put(
                     (
                         "info",
@@ -1646,14 +1651,16 @@ class Camera:
             detector.reset()  # its history has the jump in it
         for event in control.events():
             if event == "pause_end":
-                text = "Corridor detection resumed: the exposure has settled"
-                self._exposure_messages.put(("info", text))
+                # only after a detected light change: the pauses of the
+                # day/night changes are routine
+                if self._light_change_pause:
+                    text = "Corridor detection resumed: the exposure has settled"
+                    self._exposure_messages.put(("info", text))
+                self._light_change_pause = False
             elif event == "pause_timeout":
-                text = (
-                    "Corridor detection resumed: the exposure did not settle in "
-                    "5 s after a light change"
-                )
+                text = "Corridor detection resumed: the exposure did not settle in 5 s"
                 self._exposure_messages.put(("error", text))
+                self._light_change_pause = False
             elif event == "too_dark":
                 text = (
                     "Corridor too dark: exposure and gain at their maximum "
