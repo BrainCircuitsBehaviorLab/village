@@ -380,6 +380,8 @@ class ExposureControl:
                 self._frames = 0
                 return self._step(SATURATION_STEP, FAST_STEP_FRAMES)
 
+        if level is None:
+            level = self._unmasked_level(percentile)
         if level is not None:
             self._levels.append(level)
         self._frames += 1
@@ -387,7 +389,7 @@ class ExposureControl:
             return False
         levels, self._levels, self._frames = self._levels, [], 0
         if len(levels) < self.fps / 2:
-            return False  # not enough background in this second
+            return False  # nothing measured in this second
         ratio = self.target / float(np.median(levels))
         if abs(ratio - 1) <= DEADBAND:
             self._limit = ""
@@ -409,13 +411,10 @@ class ExposureControl:
             return False
         # Without the mask (it cannot be trusted while the light changes):
         # the percentile, through its usual relation to the background
-        if percentile is not None and self.k:
-            measured = percentile / self.k
-        elif level is not None:
+        measured = self._unmasked_level(percentile)
+        if measured is None:
             measured = level
-        else:
-            return False
-        if measured <= 0:
+        if measured is None or measured <= 0:
             return False
         ratio = self.target / measured
         if abs(ratio - 1) <= PAUSE_TOLERANCE:
@@ -430,6 +429,17 @@ class ExposureControl:
             return False
         factor = min(max(ratio ** (GAMMA * FAST_FRACTION), FAST_STEP[0]), FAST_STEP[1])
         return self._step(factor, 0)
+
+    def _unmasked_level(self, percentile: float | None) -> float | None:
+        """The background estimated from the unmasked percentile, through
+        its usual relation to the background (k), or the percentile itself
+        before k is known. Used when the mask cannot be trusted: during a
+        pause, and when almost every pixel is detected as a mouse, which
+        means the image is far too dark (or too bright for white mice) for
+        the thresholds, not that four areas are full of mice."""
+        if percentile is None:
+            return None
+        return percentile / self.k if self.k else percentile
 
     def _step(self, factor: float, cooldown: int) -> bool:
         if (factor < 1 and self._limit == "max") or (

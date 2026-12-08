@@ -1526,7 +1526,15 @@ class Camera:
         target = float(settings.get("CORRIDOR_BACKGROUND_TARGET"))
         control = self.exposure_control
         if control is None or self._exposure_day != day:
-            exposure_us, gain = self._exposure_values[day][0:2]
+            exposure_us: float
+            gain: float
+            if control is None and self.exposure_us > 0:
+                # turned ON while running: start from what the camera's auto
+                # exposure was using, an image like the one there was
+                exposure_us = float(self.exposure_us)
+                gain = max(self.analogue_gain, 1.0)
+            else:
+                exposure_us, gain = self._exposure_values[day][0:2]
             control = ExposureControl(target, limits, exposure_us, gain, self.framerate)
             control.start_pause(time.monotonic())
             self.exposure_control = control

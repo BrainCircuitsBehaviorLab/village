@@ -171,12 +171,26 @@ def test_slow_loop_does_nothing_within_the_deadband():
     assert control.total == 10000
 
 
-def test_slow_loop_waits_when_too_few_areas_have_background():
+def test_a_dark_image_detected_as_all_mouse_still_gets_brighter():
+    """The image is so dark for the thresholds that every pixel of every area
+    is detected as a mouse (no background at all): the control must use the
+    unmasked percentiles instead of getting stuck."""
+    lights = [40, 45, 50, 55]
+
+    def all_mouse(total: float) -> list[AreaMeasure]:
+        backgrounds = FakeCorridor(lights).backgrounds(total)
+        # below the threshold (100): all mouse, no background measured
+        return [AreaMeasure(b if b >= 100 else None, b, 0.0) for b in backgrounds]
+
     control = ExposureControl(150, LIMITS, 10000, 1.0, FPS)
-    measures = [AreaMeasure(None, 50, 0.0)] * 3 + [AreaMeasure(50, 52, 0.0)]
-    for i in range(30):
-        assert not control.update(measures, i / FPS)
-    assert control.total == 10000
+    control.start_pause(0.0)  # as at startup
+    t = 0.0
+    for _ in range(40 * FPS):
+        t += 1 / FPS
+        control.update(all_mouse(control.total), t)
+    assert float(np.median(FakeCorridor(lights).backgrounds(control.total))) == (
+        pytest.approx(150, rel=0.1)
+    )
 
 
 def test_saturation_lowers_the_exposure_at_once():
@@ -221,14 +235,14 @@ def test_a_light_change_is_compensated_and_the_pause_ends():
 def test_a_pause_ends_after_the_maximum_anyway():
     control = ExposureControl(150, LIMITS, 10000, 1.0, FPS)
     control.start_pause(0.0)
-    measures = [AreaMeasure(None, 2, 0.0)] * 4  # nothing to measure
+    measures = [AreaMeasure(None, 2, 0.0)] * 4  # far too dark, it never settles
     t = 0.0
     while control.paused and t < 2 * PAUSE_MAX_S:
         t += 1 / FPS
         control.update(measures, t)
     assert not control.paused
     assert t == pytest.approx(PAUSE_MAX_S, abs=0.2)
-    assert control.events() == ["pause_timeout"]
+    assert control.events() == ["too_dark", "pause_timeout"]
 
 
 def test_dilate_widens_the_mask_in_every_direction():
