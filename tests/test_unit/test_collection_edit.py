@@ -120,3 +120,19 @@ def test_update_where_without_matches_changes_nothing(tmp_path: Path) -> None:
     collection = make_collection(tmp_path, [["d1", "A", 20.0, 10]])
     collection.update_where({"date": "d9", "subject": "A"}, {"weight": 30.0})
     assert collection.df["weight"].tolist() == [20.0]
+
+
+def test_rows_with_empty_values_are_found(tmp_path: Path) -> None:
+    """A row with empty cells (NaN once read from the csv) can be edited and
+    deleted: its text must be the same on both sides of the comparison."""
+    path = tmp_path / "test.csv"
+    path.write_text("date;subject;weight;trials\nd1;;;10\nd2;B;21.0;5\n")
+    collection = make_collection(tmp_path, [])
+    collection._df = pd.read_csv(path, dtype=collection.dict, sep=";")
+    old = row(collection, 0)
+    new = old.copy()
+    new["trials"] = 12
+    assert collection.replace_row(old, new) == ""
+    assert collection.df["trials"].tolist() == [12, 5]
+    assert collection.replace_row(row(collection, 0), None) == ""
+    assert collection.df["subject"].tolist() == ["B"]

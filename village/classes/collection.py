@@ -333,10 +333,13 @@ class Collection:
         """Returns the index of the first row of df equal to row, or None.
 
         Compared as text: the row comes from a copy of the same data, so equal
-        values have the same text (NaN is "nan" in both).
+        values have the same text. Each value is converted with str() on both
+        sides, so an empty value is "nan" in both: df.astype(str) would leave
+        it as NaN (pandas >= 3), and the row would never be found.
         """
         target = [str(row.get(col)) for col in df.columns]
-        matches = df.index[(df.astype(str) == target).all(axis=1)]
+        texts = df.apply(lambda column: column.map(str))
+        matches = df.index[(texts == target).all(axis=1)]
         return matches[0] if len(matches) else None
 
     def save_from_df(self, training: TrainingProtocolBase | None = None) -> None:
