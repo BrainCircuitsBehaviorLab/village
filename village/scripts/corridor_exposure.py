@@ -1,0 +1,453 @@
+"""Exposure control of the corridor camera (CORRIDOR_EXPOSURE_CONTROL).
+
+With the camera's own auto exposure, the brightness of the image depends on
+everything in view (a big black mouse makes the camera brighten the image),
+so the detection thresholds do not always mean the same. With this control
+the exposure is manual and is driven so that the background of the corridor
+areas (the pixels that are not a mouse) stays at CORRIDOR_BACKGROUND_TARGET.
+
+- measure_area(): per area, the median of the pixels that are not a mouse
+  (the detection mask, widened a few pixels) and an unmasked percentile that
+  a mouse barely moves (p90 for black mice, p10 for white mice), used when
+  the mask cannot be trusted (during a light change).
+- LightChangeDetector: when all the areas change together, in the same
+  direction and by a similar proportion, within CHANGE_WINDOW_S, the light
+  has changed (a mouse changes one or two areas only).
+- ExposureControl: a slow loop (one step per second, with a deadband and
+  limited steps) and, after a light change, a jump plus a fast loop while
+  the detection is paused.
+- split_exposure(): exposure time first (multiples of 10 ms above 10 ms, so
+  mains-powered room lights do not flicker), then analogue gain.
+
+Pure numpy logic, no camera: Camera (village/devices/camera.py) feeds it
+every frame and applies the exposure it asks for.
+"""
+
+from __future__ import annotations
+
+import math
+from collections import deque
+from dataclasses import dataclass
+
+import numpy as np
+
+# Room lights powered from the 50 Hz mains flicker at 100 Hz: exposures that
+# are multiples of 10 ms integrate whole periods, so they do not flicker.
+FLICKER_PERIOD_US = 10000
+
+# The image is not linear with the exposure: a pixel value changes roughly as
+# exposure ** (1 / GAMMA). The loops use it to turn a brightness ratio into
+# an exposure ratio; their own steps correct what it gets wrong.
+GAMMA = 2.2
+
+# Slow loop: one step per second, nothing within DEADBAND of the target, and
+# SLOW_FRACTION of the error corrected per step, limited to SLOW_STEP.
+DEADBAND = 0.04
+SLOW_FRACTION = 0.5
+SLOW_STEP = (0.8, 1.25)
+
+# Background pixels at SATURATION_LEVEL or above: if more than
+# SATURATION_FRACTION of them, the exposure goes down by SATURATION_STEP
+# without waiting for the slow loop.
+SATURATION_LEVEL = 250
+SATURATION_FRACTION = 0.05
+SATURATION_STEP = 0.7
+
+# Pixels around the mouse mask also left out of the background (edges, shadow)
+MASK_MARGIN_PX = 5
+# An area counts only if at least this fraction of its pixels is background
+MIN_BACKGROUND_FRACTION = 0.3
+# The slow loop needs at least this many areas with background
+MIN_VALID_AREAS = 2
+
+# Light change: at least CHANGE_MIN_AREAS areas (all of them if there are
+# fewer) change more than CHANGE_THRESHOLD within CHANGE_WINDOW_S, in the same
+# direction, with ratios within CHANGE_SPREAD of their median.
+CHANGE_WINDOW_S = 0.5
+CHANGE_THRESHOLD = 0.25
+CHANGE_SPREAD = 0.15
+CHANGE_MIN_AREAS = 3
+# Percentile values under this are too dark for a ratio to mean anything
+CHANGE_MIN_LEVEL = 5.0
+
+# Pause after a light change: a fast step every FAST_STEP_FRAMES frames
+# (enough for the camera to apply the previous one), FAST_FRACTION of the
+# error per step, limited to FAST_STEP. It ends after PAUSE_MIN_S once the
+# background is within PAUSE_TOLERANCE of the target in two checks in a row,
+# or after PAUSE_MAX_S anyway.
+FAST_STEP_FRAMES = 4
+FAST_FRACTION = 0.8
+FAST_STEP = (0.25, 4.0)
+PAUSE_MIN_S = 1.0
+PAUSE_MAX_S = 5.0
+PAUSE_TOLERANCE = 0.15
+# Smoothing of the percentile/background relation used during a pause
+K_SMOOTHING = 0.05
+
+
+@dataclass
+class ExposureLimits:
+    """Exposure time (µs) and analogue gain limits."""
+
+    min_us: int
+    max_us: int
+    min_gain: float
+    max_gain: float
+
+    @property
+    def min_total(self) -> float:
+        return self.min_us * self.min_gain
+
+    @property
+    def max_total(self) -> float:
+        return self.max_us * self.max_gain
+
+
+@dataclass
+class AreaMeasure:
+    """What one area says about the light in a frame.
+
+    Attributes:
+        background (float | None): Median of the pixels that are not a mouse,
+            None if there are too few of them.
+        percentile (float): Unmasked p90 (black mice) or p10 (white mice).
+        saturated (float): Fraction of the background pixels at
+            SATURATION_LEVEL or above.
+    """
+
+    background: float | None
+    percentile: float
+    saturated: float
+
+
+def measure_area(
+    roi: np.ndarray,
+    mask: np.ndarray | None,
+    dark_subjects: bool,
+    margin: int = MASK_MARGIN_PX,
+) -> AreaMeasure:
+    """Measures one area of a grayscale frame.
+
+    Args:
+        roi (np.ndarray): The area of the grayscale frame.
+        mask (np.ndarray | None): The detection mask of the area (non-zero
+            where a mouse is detected), or None.
+        dark_subjects (bool): True when the animals are darker than the
+            background (DETECTION_COLOR = BLACK).
+        margin (int): Pixels around the mask also left out.
+
+    Returns:
+        AreaMeasure: The measures of the area.
+    """
+    percentile = float(np.percentile(roi, 90 if dark_subjects else 10))
+    if mask is not None and mask.shape == roi.shape:
+        mouse = dilate(mask != 0, margin)
+        background = roi[~mouse]
+    else:
+        background = roi.ravel()
+    if background.size == 0 or background.size < MIN_BACKGROUND_FRACTION * roi.size:
+        return AreaMeasure(None, percentile, 0.0)
+    saturated = np.count_nonzero(background >= SATURATION_LEVEL) / background.size
+    return AreaMeasure(float(np.median(background)), percentile, float(saturated))
+
+
+def dilate(mask: np.ndarray, margin: int) -> np.ndarray:
+    """Widens a boolean mask by `margin` pixels in every direction (a square
+    neighbourhood, done as a horizontal and a vertical pass).
+
+    Args:
+        mask (np.ndarray): 2D boolean mask.
+        margin (int): Pixels to widen.
+
+    Returns:
+        np.ndarray: The widened mask.
+    """
+    if margin <= 0 or not mask.any():
+        return mask
+    out = mask.copy()
+    for axis in (0, 1):
+        widened = out.copy()
+        size = out.shape[axis]
+        for shift in range(1, min(margin, size - 1) + 1):
+            if axis == 0:
+                widened[shift:, :] |= out[:-shift, :]
+                widened[:-shift, :] |= out[shift:, :]
+            else:
+                widened[:, shift:] |= out[:, :-shift]
+                widened[:, :-shift] |= out[:, shift:]
+        out = widened
+    return out
+
+
+def split_exposure(total: float, limits: ExposureLimits) -> tuple[int, float]:
+    """Splits a total exposure (exposure time in µs × analogue gain) into
+    exposure time and gain: exposure time first, up to its maximum, then
+    gain. Above FLICKER_PERIOD_US the exposure time is a multiple of it and
+    the gain does the fine adjustment.
+
+    Args:
+        total (float): Exposure time (µs) × analogue gain.
+        limits (ExposureLimits): The limits.
+
+    Returns:
+        tuple[int, float]: Exposure time (µs) and analogue gain.
+    """
+    total = min(max(total, limits.min_total), limits.max_total)
+    exposure = min(total / limits.min_gain, limits.max_us)
+    if exposure >= FLICKER_PERIOD_US:
+        exposure = FLICKER_PERIOD_US * math.floor(exposure / FLICKER_PERIOD_US)
+    exposure = max(exposure, limits.min_us)
+    gain = min(max(total / exposure, limits.min_gain), limits.max_gain)
+    return int(exposure), gain
+
+
+class LightChangeDetector:
+    """Detects a sudden change of light: all the areas change together."""
+
+    def __init__(
+        self,
+        window_frames: int,
+        threshold: float = CHANGE_THRESHOLD,
+        spread: float = CHANGE_SPREAD,
+        min_areas: int = CHANGE_MIN_AREAS,
+    ) -> None:
+        """
+        Args:
+            window_frames (int): Frames between the two compared frames.
+            threshold (float): Minimum relative change of each area.
+            spread (float): Maximum distance of the ratios to their median.
+            min_areas (int): Areas that must change (all if fewer).
+        """
+        self.threshold = threshold
+        self.spread = spread
+        self.min_areas = min_areas
+        self.history: deque[list[float]] = deque(maxlen=max(1, window_frames) + 1)
+
+    def reset(self) -> None:
+        """Forgets the past frames (after a pause or an exposure jump)."""
+        self.history.clear()
+
+    def update(self, percentiles: list[float]) -> float | None:
+        """Feeds the percentiles of the areas in one frame.
+
+        Args:
+            percentiles (list[float]): One value per area (measure_area).
+
+        Returns:
+            float | None: The brightness ratio (new / old) if the light
+            changed, else None.
+        """
+        if self.history and len(self.history[-1]) != len(percentiles):
+            self.history.clear()
+        self.history.append(list(percentiles))
+        if len(self.history) < self.history.maxlen:  # type: ignore[operator]
+            return None
+        old, new = self.history[0], self.history[-1]
+        ratios = [n / o for o, n in zip(old, new, strict=True) if o >= CHANGE_MIN_LEVEL]
+        needed = min(self.min_areas, len(percentiles))
+        if needed < 2 or len(ratios) < needed:
+            return None
+        up = [r for r in ratios if r > 1 + self.threshold]
+        down = [r for r in ratios if r < 1 - self.threshold]
+        for group, other in ((up, down), (down, up)):
+            if len(group) < needed or other:
+                continue
+            median = float(np.median(group))
+            if all(abs(r / median - 1) <= self.spread for r in group):
+                self.history.clear()
+                return median
+        return None
+
+
+class ExposureControl:
+    """Keeps the background of the corridor areas at a target brightness.
+
+    Feed it every frame with update(); when it returns True, apply
+    exposure_us and gain to the camera. events() gives what happened
+    (pause ended, limits reached...) for the log.
+    """
+
+    def __init__(
+        self,
+        target: float,
+        limits: ExposureLimits,
+        exposure_us: float,
+        gain: float,
+        fps: float,
+    ) -> None:
+        """
+        Args:
+            target (float): Target brightness of the background (0-255).
+            limits (ExposureLimits): Exposure time and gain limits.
+            exposure_us (float): Starting exposure time (µs).
+            gain (float): Starting analogue gain.
+            fps (float): Frames per second of the camera.
+        """
+        self.target = float(target)
+        self.limits = limits
+        self.fps = max(1, round(fps))
+        self.total = self._clamp(exposure_us * gain)
+        # percentile / background, to measure the background without the
+        # mask during a pause
+        self.k: float | None = None
+        self.paused_since: float | None = None
+        self._levels: list[float] = []
+        self._frames = 0
+        self._cooldown = 0
+        self._pause_good = 0
+        self._pause_frames = 0
+        self._limit = ""
+        self._events: list[str] = []
+
+    # ── values ──────────────────────────────────────────────────────────────
+
+    @property
+    def exposure_us(self) -> int:
+        return split_exposure(self.total, self.limits)[0]
+
+    @property
+    def gain(self) -> float:
+        return split_exposure(self.total, self.limits)[1]
+
+    @property
+    def paused(self) -> bool:
+        return self.paused_since is not None
+
+    def set_limits(self, limits: ExposureLimits) -> None:
+        self.limits = limits
+        self.total = self._clamp(self.total)
+
+    def events(self) -> list[str]:
+        """Returns and forgets what happened since the last call:
+        "pause_end", "pause_timeout", "too_dark", "too_bright"."""
+        events, self._events = self._events, []
+        return events
+
+    # ── pauses ──────────────────────────────────────────────────────────────
+
+    def start_pause(self, now: float) -> None:
+        """Pauses the detection until the exposure settles (light change,
+        day/night change)."""
+        self.paused_since = now
+        self._pause_good = 0
+        self._pause_frames = 0
+        self._levels = []
+        self._frames = 0
+
+    def light_change(self, ratio: float, now: float) -> None:
+        """A light change of `ratio` (new / old brightness) was detected:
+        jumps the exposure to compensate it and pauses the detection."""
+        if ratio > 0:
+            self.total = self._clamp(self.total / ratio**GAMMA)
+        self.start_pause(now)
+
+    # ── frames ──────────────────────────────────────────────────────────────
+
+    def update(self, measures: list[AreaMeasure], now: float) -> bool:
+        """Feeds the measures of one frame.
+
+        Args:
+            measures (list[AreaMeasure]): One per area.
+            now (float): Monotonic time.
+
+        Returns:
+            bool: True if the exposure changed and must be applied.
+        """
+        backgrounds = [m.background for m in measures if m.background is not None]
+        level = (
+            float(np.median(backgrounds))
+            if len(backgrounds) >= MIN_VALID_AREAS
+            else None
+        )
+        percentile = (
+            float(np.median([m.percentile for m in measures])) if measures else None
+        )
+        if self.paused:
+            return self._update_paused(level, percentile, now)
+
+        if level is not None and percentile is not None and level > 0:
+            k = percentile / level
+            self.k = (
+                k if self.k is None else (1 - K_SMOOTHING) * self.k + K_SMOOTHING * k
+            )
+
+        if self._cooldown > 0:
+            self._cooldown -= 1
+        else:
+            saturated = [m.saturated for m in measures if m.background is not None]
+            if saturated and float(np.mean(saturated)) > SATURATION_FRACTION:
+                self._levels = []
+                self._frames = 0
+                return self._step(SATURATION_STEP, FAST_STEP_FRAMES)
+
+        if level is not None:
+            self._levels.append(level)
+        self._frames += 1
+        if self._frames < self.fps:
+            return False
+        levels, self._levels, self._frames = self._levels, [], 0
+        if len(levels) < self.fps / 2:
+            return False  # not enough background in this second
+        ratio = self.target / float(np.median(levels))
+        if abs(ratio - 1) <= DEADBAND:
+            self._limit = ""
+            return False
+        factor = min(max(ratio ** (GAMMA * SLOW_FRACTION), SLOW_STEP[0]), SLOW_STEP[1])
+        return self._step(factor, 0)
+
+    def _update_paused(
+        self, level: float | None, percentile: float | None, now: float
+    ) -> bool:
+        assert self.paused_since is not None
+        elapsed = now - self.paused_since
+        if elapsed >= PAUSE_MAX_S:
+            self.paused_since = None
+            self._events.append("pause_timeout")
+            return False
+        self._pause_frames += 1
+        if self._pause_frames % FAST_STEP_FRAMES != 0:
+            return False
+        # Without the mask (it cannot be trusted while the light changes):
+        # the percentile, through its usual relation to the background
+        if percentile is not None and self.k:
+            measured = percentile / self.k
+        elif level is not None:
+            measured = level
+        else:
+            return False
+        if measured <= 0:
+            return False
+        ratio = self.target / measured
+        if abs(ratio - 1) <= PAUSE_TOLERANCE:
+            self._pause_good += 1
+        else:
+            self._pause_good = 0
+        if elapsed >= PAUSE_MIN_S and self._pause_good >= 2:
+            self.paused_since = None
+            self._events.append("pause_end")
+            return False
+        if abs(ratio - 1) <= DEADBAND:
+            return False
+        factor = min(max(ratio ** (GAMMA * FAST_FRACTION), FAST_STEP[0]), FAST_STEP[1])
+        return self._step(factor, 0)
+
+    def _step(self, factor: float, cooldown: int) -> bool:
+        if (factor < 1 and self._limit == "max") or (
+            factor > 1 and self._limit == "min"
+        ):
+            self._limit = ""  # moving away from the limit: it can warn again
+        new_total = self._clamp(self.total * factor)
+        if factor > 1 and new_total >= self.limits.max_total and self._limit != "max":
+            self._limit = "max"
+            self._events.append("too_dark")
+        elif factor < 1 and new_total <= self.limits.min_total and self._limit != "min":
+            self._limit = "min"
+            self._events.append("too_bright")
+        self._cooldown = cooldown
+        if math.isclose(new_total, self.total):
+            return False
+        self.total = new_total
+        return True
+
+    def _clamp(self, total: float) -> float:
+        return min(max(total, self.limits.min_total), self.limits.max_total)

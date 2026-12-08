@@ -361,6 +361,10 @@ class NullCamera:
         """No-op for null camera."""
         return
 
+    def exposure_housekeeping(self) -> None:
+        """No-op for null camera."""
+        return
+
     def print_info_about_config(self) -> None:
         """Prints camera configuration info."""
         return

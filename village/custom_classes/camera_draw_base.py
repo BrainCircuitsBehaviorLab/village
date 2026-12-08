@@ -169,6 +169,10 @@ class CameraDrawBase:
         text_trial = "trial: " + str(cam.trial) if cam.trial != 0 else ""
         if cam.name == "CORRIDOR":
             text_first = time_utils.now_string()
+            # CORRIDOR_EXPOSURE_CONTROL: exposure, gain, background, PAUSED
+            exposure_text = getattr(cam, "exposure_text", "")
+            if exposure_text:
+                text_first += "  " + exposure_text
         else:
             text_first = cam.filename if cam.filename != "" else "No task running"
         text1 = text_first + "  " + text_trial + "  " + cam.annotation

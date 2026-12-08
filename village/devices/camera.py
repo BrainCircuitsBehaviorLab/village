@@ -3,6 +3,7 @@ import subprocess
 import threading
 import time
 import traceback
+from contextlib import suppress
 from pathlib import Path
 from pprint import pprint
 from typing import Any
@@ -30,6 +31,14 @@ from village.classes.null_classes import NullCamera
 from village.custom_classes.camera_area_base import CameraAreaBase
 from village.manager import manager
 from village.scripts.camera_stream import CameraStream
+from village.scripts.corridor_exposure import (
+    CHANGE_WINDOW_S,
+    AreaMeasure,
+    ExposureControl,
+    ExposureLimits,
+    LightChangeDetector,
+    measure_area,
+)
 from village.scripts.error_queue import error_queue
 from village.scripts.log import log
 from village.scripts.time_utils import TimeUtils, time_utils
@@ -284,6 +293,35 @@ class Camera:
         self.area_extra_total: int = 0
         self._area_extra_timer: TimeUtils.Timer | None = None
 
+        # CORRIDOR_EXPOSURE_CONTROL (CORRIDOR only, see corridor_exposure.py):
+        # None while the camera's own auto exposure is used. Initialized
+        # before set_properties() below, which configures it.
+        self.exposure_control: ExposureControl | None = None
+        self.light_detector: LightChangeDetector | None = None
+        self._exposure_day: bool | None = None  # light state it is tuned for
+        # exposure time and gain learned for the day (True) and night (False)
+        self._exposure_values: dict[bool, list[float]] = {
+            True: list(settings.get("CORRIDOR_EXPOSURE_DAY_VALUES")),
+            False: list(settings.get("CORRIDOR_EXPOSURE_NIGHT_VALUES")),
+        }
+        self._exposure_saved: dict[bool, list[float]] = {
+            k: list(v) for k, v in self._exposure_values.items()
+        }
+        self._exposure_save_timer = time_utils.Timer(600)
+        # messages for the log, written by exposure_housekeeping() from the
+        # background thread (not from the camera thread)
+        self._exposure_messages: queue.Queue[tuple[str, str]] = queue.Queue()
+        self.exposure_us = 0  # from the frame metadata
+        self.analogue_gain = 0.0  # from the frame metadata
+        self.backgrounds: list[float] = [float("nan")] * 4
+        self.light_event = ""  # "change" / "pause" / ""
+        self.exposure_text = ""  # drawn on the corridor frame
+        self.backgrounds_list: list[list[float]] = []
+        self.exposures_list: list[int] = []
+        self.gains_list: list[float] = []
+        self.light_events_list: list[str] = []
+        self._exposure_in_csv = False
+
         if self.change:
             self.set_properties()
             self.change = False
@@ -457,6 +495,8 @@ class Camera:
         value = settings.get(key)
         ae_mode, ev, _mode_name = decode_exposure_setting(value)
         self.cam.set_controls({"ExposureValue": ev, "AeExposureMode": ae_mode})
+        if self.name == "CORRIDOR":
+            self._configure_exposure_control(day)
 
     def start_stream(self) -> None:
         """Starts the live view of the camera in a web browser, at
@@ -714,6 +754,11 @@ class Camera:
         self.y_positions = []
         self.trials = []
         self.annotations = []
+        self.backgrounds_list = []
+        self.exposures_list = []
+        self.gains_list = []
+        self.light_events_list = []
+        self._exposure_in_csv = False
         self.frame_number = 0
         self.camera_timestamp_start = 0.0
         self._video_segments = []
@@ -808,6 +853,8 @@ class Camera:
         # The corridor is not trial-structured: its trial is always 0
         if self.name == "CORRIDOR":
             df = df.drop(columns="trial")
+            if self._exposure_in_csv:
+                df = self._add_exposure_columns(df)
 
         df.to_csv(self.path_csv, index=False, sep=";")
 
@@ -958,6 +1005,18 @@ class Camera:
                 if int(self.gray_frame.max()) > BLACK_FRAME_MAX:
                     self.last_good_frame = self.camera_timestamp
                 self.detect_and_trigger()
+                if self.name == "CORRIDOR":
+                    try:
+                        self._update_exposure(metadata)
+                    except Exception:
+                        with suppress(queue.Full):
+                            error_queue.put_nowait(
+                                (
+                                    "cam",
+                                    "Camera CORRIDOR: exposure control failed.",
+                                    traceback.format_exc(),
+                                )
+                            )
                 try:
                     manager.camera_draw.draw(self)
                 except Exception:
@@ -1258,6 +1317,13 @@ class Camera:
             if self.tracking:
                 self.x_positions.append(self.x_position)
                 self.y_positions.append(self.y_position)
+            if self.name == "CORRIDOR":
+                self.backgrounds_list.append(list(self.backgrounds))
+                self.exposures_list.append(self.exposure_us)
+                self.gains_list.append(self.analogue_gain)
+                self.light_events_list.append(self.light_event)
+                if self.exposure_control is not None:
+                    self._exposure_in_csv = True
 
     def start_preview_window(self) -> QWidget:
         """Starts a low-frequency preview window for the GUI.
@@ -1298,6 +1364,12 @@ class Camera:
         Returns:
             bool: True if areas are okay, False otherwise.
         """
+        if self.detection_paused:
+            log.info(
+                "Corridor detection paused (light change)",
+                subject=manager.subject.name,
+            )
+            return False
         if self.counts[0] >= self.zero_or_one_mouse:
             log.info(
                 "Detection in area1: " + str(self.counts[0]),
@@ -1405,19 +1477,220 @@ class Camera:
 
     def area_1_empty(self) -> bool:
         """Checks if area 1 is empty."""
-        return self.counts[0] < self.zero_or_one_mouse
+        return not self.detection_paused and self.counts[0] < self.zero_or_one_mouse
 
     def area_2_empty(self) -> bool:
         """Checks if area 2 is empty."""
-        return self.counts[1] < self.zero_or_one_mouse
+        return not self.detection_paused and self.counts[1] < self.zero_or_one_mouse
 
     def area_3_empty(self) -> bool:
         """Checks if area 3 is empty."""
-        return self.counts[2] < self.zero_or_one_mouse
+        return not self.detection_paused and self.counts[2] < self.zero_or_one_mouse
 
     def area_4_empty(self) -> bool:
         """Checks if area 4 is empty."""
-        return self.counts[3] < self.zero_or_one_mouse
+        return not self.detection_paused and self.counts[3] < self.zero_or_one_mouse
+
+    # ── CORRIDOR_EXPOSURE_CONTROL ────────────────────────────────────────────
+
+    @property
+    def detection_paused(self) -> bool:
+        """True while the exposure settles after a light change: the corridor
+        areas then count as neither empty nor ok, so no door moves."""
+        control = self.exposure_control
+        return control is not None and control.paused
+
+    def _exposure_limits(self) -> ExposureLimits:
+        """The limits from the settings, the exposure time within the frame
+        duration."""
+        min_us, max_us = settings.get("CORRIDOR_EXPOSURE_LIMITS")[0:2]
+        frame_us = int(1000000 / self.framerate)
+        max_us = max(1, min(int(max_us), frame_us))
+        min_us = max(1, min(int(min_us), max_us))
+        max_gain = max(1.0, float(settings.get("CORRIDOR_MAX_GAIN")))
+        return ExposureLimits(min_us, max_us, 1.0, max_gain)
+
+    def _configure_exposure_control(self, day: bool) -> None:
+        """Turns the exposure control on or off, from the settings. A new
+        light state (day/night) starts from the exposure learned for it, with
+        the detection paused until it settles."""
+        if settings.get("CORRIDOR_EXPOSURE_CONTROL") != Active.ON:
+            if self.exposure_control is not None:
+                self.exposure_control = None
+                self.light_detector = None
+                self._exposure_day = None
+                self.exposure_text = ""
+                self._set_auto_exposure(True)
+            return
+        limits = self._exposure_limits()
+        target = float(settings.get("CORRIDOR_BACKGROUND_TARGET"))
+        control = self.exposure_control
+        if control is None or self._exposure_day != day:
+            exposure_us, gain = self._exposure_values[day][0:2]
+            control = ExposureControl(target, limits, exposure_us, gain, self.framerate)
+            control.start_pause(time.monotonic())
+            self.exposure_control = control
+            self.light_detector = LightChangeDetector(
+                round(CHANGE_WINDOW_S * self.framerate)
+            )
+            self._exposure_day = day
+            self._set_auto_exposure(False)
+        else:
+            control.target = target
+            control.set_limits(limits)
+        self._apply_exposure()
+
+    def _set_auto_exposure(self, on: bool) -> None:
+        """Turns the camera's own auto exposure on or off."""
+        if "ExposureTimeMode" in self.cam.camera_controls:  # libcamera >= 0.5
+            mode = 0 if on else 1  # 0 = auto, 1 = manual
+            self.cam.set_controls({"ExposureTimeMode": mode, "AnalogueGainMode": mode})
+        else:
+            self.cam.set_controls({"AeEnable": on})
+
+    def _apply_exposure(self) -> None:
+        """Sends the exposure of the control to the camera (it takes effect a
+        few frames later)."""
+        control = self.exposure_control
+        if control is None:
+            return
+        self.cam.set_controls(
+            {"ExposureTime": control.exposure_us, "AnalogueGain": control.gain}
+        )
+
+    def _update_exposure(self, metadata: dict[str, Any]) -> None:
+        """Called every corridor frame after the detection: measures the areas,
+        detects light changes and adjusts the exposure."""
+        self.exposure_us = int(metadata.get("ExposureTime", 0))
+        self.analogue_gain = float(metadata.get("AnalogueGain", 0.0))
+        self.light_event = ""
+        control = self.exposure_control
+        detector = self.light_detector
+        if control is None or detector is None:
+            self.backgrounds = [float("nan")] * 4
+            return
+
+        dark = self.color == Color.BLACK
+        measures: list[AreaMeasure] = []
+        backgrounds: list[float] = []
+        for index in range(4):
+            x1, y1, x2, y2 = self.areas[index]
+            roi = self.gray_frame[y1:y2, x1:x2]
+            if roi.size == 0:
+                backgrounds.append(float("nan"))
+                continue
+            mask = self.masks[index]
+            measure = measure_area(
+                roi, mask if isinstance(mask, np.ndarray) else None, dark
+            )
+            measures.append(measure)
+            backgrounds.append(
+                float("nan") if measure.background is None else measure.background
+            )
+        self.backgrounds = backgrounds
+        now = time.monotonic()
+
+        if not control.paused:
+            ratio = detector.update([m.percentile for m in measures])
+            if ratio is not None:
+                control.light_change(ratio, now)
+                self._apply_exposure()
+                self.light_event = "change"
+                self._exposure_messages.put(
+                    (
+                        "info",
+                        f"Light change detected in the corridor (x{ratio:.2f}), "
+                        "detection paused",
+                    )
+                )
+                self._set_exposure_text()
+                return
+
+        was_paused = control.paused
+        if control.update(measures, now):
+            self._apply_exposure()
+        if control.paused:
+            self.light_event = "pause"
+        elif was_paused:
+            detector.reset()  # its history has the jump in it
+        for event in control.events():
+            if event == "pause_end":
+                text = "Corridor detection resumed: the exposure has settled"
+                self._exposure_messages.put(("info", text))
+            elif event == "pause_timeout":
+                text = (
+                    "Corridor detection resumed: the exposure did not settle in "
+                    "5 s after a light change"
+                )
+                self._exposure_messages.put(("error", text))
+            elif event == "too_dark":
+                text = (
+                    "Corridor too dark: exposure and gain at their maximum "
+                    "(CORRIDOR_EXPOSURE_LIMITS, CORRIDOR_MAX_GAIN)"
+                )
+                self._exposure_messages.put(("error", text))
+            elif event == "too_bright":
+                text = "Corridor too bright: exposure at its minimum"
+                self._exposure_messages.put(("error", text))
+        if not control.paused and self._exposure_day is not None:
+            self._exposure_values[self._exposure_day] = [
+                float(control.exposure_us),
+                control.gain,
+            ]
+        self._set_exposure_text()
+
+    def _set_exposure_text(self) -> None:
+        """The exposure info drawn on the corridor frame."""
+        valid = [b for b in self.backgrounds if not np.isnan(b)]
+        background = f"{np.median(valid):.0f}" if valid else "-"
+        text = (
+            f"exp {self.exposure_us / 1000:.1f}ms  gain {self.analogue_gain:.1f}  "
+            f"bg {background}"
+        )
+        if self.detection_paused:
+            text += "  PAUSED"
+        self.exposure_text = text
+
+    def exposure_housekeeping(self) -> None:
+        """Called every second from the background thread: writes the exposure
+        messages to the log and, every 10 minutes, saves the exposure learned
+        for each light state (not from the camera thread)."""
+        while True:
+            try:
+                kind, text = self._exposure_messages.get_nowait()
+            except queue.Empty:
+                break
+            if kind == "error":
+                log.error(text)
+            else:
+                log.info(text)
+        if self.exposure_control is None or not self._exposure_save_timer.has_elapsed():
+            return
+        for day, key in (
+            (True, "CORRIDOR_EXPOSURE_DAY_VALUES"),
+            (False, "CORRIDOR_EXPOSURE_NIGHT_VALUES"),
+        ):
+            values = list(self._exposure_values[day])
+            if values != self._exposure_saved[day]:
+                settings.set(key, values)
+                self._exposure_saved[day] = values
+
+    def _add_exposure_columns(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Adds the CORRIDOR_EXPOSURE_CONTROL columns to the corridor CSV:
+        the background of each area, exposure time, gain and light events."""
+        n = len(df)
+        backgrounds = list(self.backgrounds_list)[:n]
+        exposures = list(self.exposures_list)[:n]
+        gains = list(self.gains_list)[:n]
+        events = list(self.light_events_list)[:n]
+        if min(len(backgrounds), len(exposures), len(gains), len(events)) < n:
+            return df  # the lists did not grow together: skip the columns
+        for index in range(4):
+            df[f"bg{index + 1}"] = [round(b[index], 1) for b in backgrounds]
+        df["exposure_us"] = exposures
+        df["gain"] = [round(g, 2) for g in gains]
+        df["light_event"] = events
+        return df
 
     def take_picture(self) -> None:
         """Captures a snapshot from the camera."""

@@ -597,6 +597,41 @@ threshold are discarded as they likely reflect movement artifacts
         Active,
         """Whether a fourth corridor motor is physically present and used.""",
     ),
+    Setting(
+        "CORRIDOR_EXPOSURE_CONTROL",
+        "OFF",
+        Active,
+        """ON: the corridor camera exposure is manual and is adjusted by the
+system so that the background of the corridor areas (the pixels that are not a
+mouse) stays at CORRIDOR_BACKGROUND_TARGET. Sudden light changes (all the areas
+changing at once) are compensated, and the detection pauses until the image
+settles (no door moves meanwhile). OFF: the camera's own auto exposure, with
+EXPOSURE_DAY_CORRIDOR and EXPOSURE_NIGHT_CORRIDOR. After turning it ON,
+recalibrate the day and night thresholds of the areas.""",
+    ),
+    Setting(
+        "CORRIDOR_BACKGROUND_TARGET",
+        150,
+        int,
+        """Brightness (0-255) at which CORRIDOR_EXPOSURE_CONTROL keeps the
+background of the corridor areas.""",
+    ),
+    Setting(
+        "CORRIDOR_EXPOSURE_LIMITS",
+        [100, 40000],
+        list[int],
+        """Minimum and maximum exposure time (microseconds) of the corridor
+camera with CORRIDOR_EXPOSURE_CONTROL. Longer exposures give more light but a
+moving mouse looks blurred.""",
+    ),
+    Setting(
+        "CORRIDOR_MAX_GAIN",
+        8.0,
+        float,
+        """Maximum analogue gain of the corridor camera with
+CORRIDOR_EXPOSURE_CONTROL, used once the exposure time is at its maximum.
+Higher gains give more light but more noise.""",
+    ),
 ]
 
 box_settings = [
@@ -1153,6 +1188,20 @@ hidden_settings = [
     Setting("LAST_SUBJECT", "None", str, "The last subject selected in the TASKS tab."),
     Setting("MICE_CHECKED_AT", "", str, "When the mice were last checked."),
     Setting("MICE_CHECKED_BY", "", str, "Who checked the mice last."),
+    Setting(
+        "CORRIDOR_EXPOSURE_DAY_VALUES",
+        [10000.0, 1.0],
+        list[float],
+        """Corridor exposure time (µs) and gain learned by CORRIDOR_EXPOSURE_CONTROL
+for the day lights, used when the day starts.""",
+    ),
+    Setting(
+        "CORRIDOR_EXPOSURE_NIGHT_VALUES",
+        [30000.0, 2.0],
+        list[float],
+        """Corridor exposure time (µs) and gain learned by CORRIDOR_EXPOSURE_CONTROL
+for the night lights, used when the night starts.""",
+    ),
     Setting(
         "TELEGRAM_PENDING_ALARMS",
         "",

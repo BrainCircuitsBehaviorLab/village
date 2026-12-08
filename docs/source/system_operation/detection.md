@@ -135,3 +135,19 @@ Below the corridor and box detection areas, the `DETECTION SETTINGS` tab also pr
 *   **`exposure`:** Exposure mode (0-2). `0` = normal auto-exposure. `1` = long-exposure mode, letting the camera use longer exposure times for a brighter, cleaner image in low light. `2` = long exposure plus extra digital gain, for the brightest (but noisiest) result.
 
 For the corridor camera, `exposure` is split into `exposure_day` and `exposure_night`, following the same `Corridor Cycle` logic as the area thresholds: the value that is not currently effective is shown greyed out, and switching between `DAY`/`NIGHT`/`AUTO` (in `AUTO`, at the `DAYTIME`/`NIGHTTIME` boundaries) applies the corresponding stored value automatically. The box camera, which has no automated day/night cycle, has a single `exposure` control instead.
+
+### Corridor Exposure Control (optional)
+
+With the camera's own auto-exposure, the brightness of the image depends on everything in view: a big black mouse makes the camera brighten the image a little, and switching on a room light changes it for a few seconds. As the detection compares the pixels with fixed thresholds, these changes alter what counts as an animal. With `CORRIDOR_EXPOSURE_CONTROL` **ON** (`SETTINGS` → `CORRIDOR SETTINGS`, **OFF** by default), the corridor camera's exposure is manual and the system adjusts it to keep the image stable:
+
+*   **The background stays at `CORRIDOR_BACKGROUND_TARGET`** (150 by default, on a 0–255 scale). Every frame, each area measures the median brightness of its pixels that are not an animal: the detection mask, widened by a few pixels, is left out, so animals do not affect it. Once per second, the exposure is corrected towards the target, in small steps, and only if the background is more than 4% away from it.
+*   **Exposure time first, then gain.** The exposure time goes up to the maximum of `CORRIDOR_EXPOSURE_LIMITS` (40 ms by default; longer exposures blur a running animal), then the analogue gain up to `CORRIDOR_MAX_GAIN` (8 by default; higher gains add noise). Above 10 ms the exposure time is a multiple of 10 ms, so room lights powered from the mains do not flicker in the image. If both reach their maximum, an error is logged ("Corridor too dark").
+*   **Sudden light changes.** When all the areas change at once (in less than 0.5 s, in the same direction and by a similar proportion), the light has changed; an animal changes one or two areas only. The exposure jumps to compensate the change, and the detection pauses until the image settles (at least 1 s, at most 5 s). While paused, the corridor areas count as neither empty nor valid, so no animal is let in and door 2 does not close. These events are logged ("Light change detected in the corridor").
+*   **Day and night.** The exposure learned for the day lights and for the night lights is kept, and each one is used when its period starts (with the same short pause).
+
+The corridor frame shows the current exposure time, gain and background brightness in its status bar (`PAUSED` while the detection is paused), and the corridor video CSVs get extra columns: the background of each area (`bg1` to `bg4`), `exposure_us`, `gain` and `light_event` (`change` when a light change is detected, `pause` while the detection is paused).
+
+```{admonition} Recalibrate the thresholds
+:class: warning
+The image does not have the same brightness with this control as with the camera's auto-exposure, so after turning it **ON**, recalibrate the day and night thresholds of the corridor areas. They should then stay valid, since the background is always kept at the same brightness. Day and night still need their own thresholds: under IR light a black mouse looks grey.
+```
