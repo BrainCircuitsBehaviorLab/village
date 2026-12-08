@@ -304,6 +304,9 @@ class Camera:
             True: list(settings.get("CORRIDOR_EXPOSURE_DAY_VALUES")),
             False: list(settings.get("CORRIDOR_EXPOSURE_NIGHT_VALUES")),
         }
+        # percentile / background relation learned for the day and the night
+        # (see ExposureControl.k), kept across day/night changes
+        self._exposure_k: dict[bool, float | None] = {True: None, False: None}
         self._exposure_saved: dict[bool, list[float]] = {
             k: list(v) for k, v in self._exposure_values.items()
         }
@@ -1501,14 +1504,21 @@ class Camera:
         return control is not None and control.paused
 
     def _exposure_limits(self) -> ExposureLimits:
-        """The limits from the settings, the exposure time within the frame
-        duration."""
-        min_us, max_us = settings.get("CORRIDOR_EXPOSURE_LIMITS")[0:2]
+        """The limits of the hardware: the exposure time up to the frame
+        duration, the analogue gain within the range of the sensor."""
         frame_us = int(1000000 / self.framerate)
-        max_us = max(1, min(int(max_us), frame_us))
-        min_us = max(1, min(int(min_us), max_us))
-        max_gain = max(1.0, float(settings.get("CORRIDOR_MAX_GAIN")))
-        return ExposureLimits(min_us, max_us, 1.0, max_gain)
+        controls = self.cam.camera_controls
+        min_us = 100
+        exposure_range = controls.get("ExposureTime")
+        if exposure_range and exposure_range[0]:
+            min_us = max(1, int(exposure_range[0]))
+        min_us = min(min_us, frame_us)
+        min_gain, max_gain = 1.0, 16.0  # Camera Module 3, if not reported
+        gain_range = controls.get("AnalogueGain")
+        if gain_range and gain_range[0] and gain_range[1]:
+            min_gain = max(1.0, float(gain_range[0]))
+            max_gain = max(min_gain, float(gain_range[1]))
+        return ExposureLimits(min_us, frame_us, min_gain, max_gain)
 
     def _configure_exposure_control(self, day: bool) -> None:
         """Turns the exposure control on or off, from the settings. A new
@@ -1535,7 +1545,14 @@ class Camera:
                 gain = max(self.analogue_gain, 1.0)
             else:
                 exposure_us, gain = self._exposure_values[day][0:2]
-            control = ExposureControl(target, limits, exposure_us, gain, self.framerate)
+            control = ExposureControl(
+                target,
+                limits,
+                exposure_us,
+                gain,
+                self.framerate,
+                k=self._exposure_k[day],
+            )
             control.start_pause(time.monotonic())
             self.exposure_control = control
             self.light_detector = LightChangeDetector(
@@ -1634,13 +1651,14 @@ class Camera:
             elif event == "too_dark":
                 text = (
                     "Corridor too dark: exposure and gain at their maximum "
-                    "(CORRIDOR_EXPOSURE_LIMITS, CORRIDOR_MAX_GAIN)"
+                    "(more light is needed)"
                 )
                 self._exposure_messages.put(("error", text))
             elif event == "too_bright":
                 text = "Corridor too bright: exposure at its minimum"
                 self._exposure_messages.put(("error", text))
         if not control.paused and self._exposure_day is not None:
+            self._exposure_k[self._exposure_day] = control.k
             self._exposure_values[self._exposure_day] = [
                 float(control.exposure_us),
                 control.gain,

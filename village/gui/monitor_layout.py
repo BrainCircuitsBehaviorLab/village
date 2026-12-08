@@ -898,8 +898,9 @@ class CorridorLayout(Layout):
     def toggle_corridor_cycle_button(self, value: str, key: str) -> None:
         """Sets the corridor day/night mode for thresholds, exposure and lights."""
         settings.set(key, value)
-        cam_corridor.change = True
+        # the lights first, so the corridor exposure control starts under them
         manager.check_corridor_lights()
+        cam_corridor.change = True
 
     def tare_scale_clicked(self) -> None:
         """Initiates scale taring."""

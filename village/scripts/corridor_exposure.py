@@ -9,15 +9,18 @@ areas (the pixels that are not a mouse) stays at CORRIDOR_BACKGROUND_TARGET.
 - measure_area(): per area, the median of the pixels that are not a mouse
   (the detection mask, widened a few pixels) and an unmasked percentile that
   a mouse barely moves (p90 for black mice, p10 for white mice), used when
-  the mask cannot be trusted (during a light change).
+  no background is left (an image far too dark for the thresholds, where
+  every pixel looks like a mouse).
 - LightChangeDetector: when all the areas change together, in the same
   direction and by a similar proportion, within CHANGE_WINDOW_S, the light
   has changed (a mouse changes one or two areas only).
 - ExposureControl: a slow loop (one step per second, with a deadband and
   limited steps) and, after a light change, a jump plus a fast loop while
   the detection is paused.
-- split_exposure(): exposure time first (multiples of 10 ms above 10 ms, so
-  mains-powered room lights do not flicker), then analogue gain.
+- split_exposure(): at a moderate BASE_GAIN, the exposure time does the
+  work (in multiples of 10 ms above 10 ms, so mains-powered room lights do
+  not flicker); only when it reaches its maximum does the gain go up, and
+  only when it reaches its minimum does the gain go down.
 
 Pure numpy logic, no camera: Camera (village/devices/camera.py) feeds it
 every frame and applies the exposure it asks for.
@@ -30,6 +33,11 @@ from collections import deque
 from dataclasses import dataclass
 
 import numpy as np
+
+# The gain used while the exposure time can do the work: low enough to add
+# little noise, high enough to keep the exposure times (and the blur of a
+# running mouse) short.
+BASE_GAIN = 3.0
 
 # Room lights powered from the 50 Hz mains flicker at 100 Hz: exposures that
 # are multiples of 10 ms integrate whole periods, so they do not flicker.
@@ -72,12 +80,14 @@ CHANGE_MIN_LEVEL = 5.0
 
 # Pause after a light change: a fast step every FAST_STEP_FRAMES frames
 # (enough for the camera to apply the previous one), FAST_FRACTION of the
-# error per step, limited to FAST_STEP. It ends after PAUSE_MIN_S once the
-# background is within PAUSE_TOLERANCE of the target in two checks in a row,
-# or after PAUSE_MAX_S anyway.
+# error per step, limited to FAST_STEP (and the jump that starts it to
+# JUMP_STEP). It ends after PAUSE_MIN_S once the background is within
+# PAUSE_TOLERANCE of the target in two checks in a row, or after PAUSE_MAX_S
+# anyway.
 FAST_STEP_FRAMES = 4
-FAST_FRACTION = 0.8
-FAST_STEP = (0.25, 4.0)
+FAST_FRACTION = 0.6
+FAST_STEP = (0.5, 2.0)
+JUMP_STEP = (0.25, 4.0)
 PAUSE_MIN_S = 1.0
 PAUSE_MAX_S = 5.0
 PAUSE_TOLERANCE = 0.15
@@ -181,9 +191,11 @@ def dilate(mask: np.ndarray, margin: int) -> np.ndarray:
 
 def split_exposure(total: float, limits: ExposureLimits) -> tuple[int, float]:
     """Splits a total exposure (exposure time in µs × analogue gain) into
-    exposure time and gain: exposure time first, up to its maximum, then
-    gain. Above FLICKER_PERIOD_US the exposure time is a multiple of it and
-    the gain does the fine adjustment.
+    exposure time and gain. At BASE_GAIN, the exposure time does the work;
+    once it is at its maximum the gain goes up, and once it is at its
+    minimum the gain goes down. Above FLICKER_PERIOD_US (and below its
+    maximum) the exposure time is a multiple of it, and the gain, a little
+    above BASE_GAIN, does the fine adjustment.
 
     Args:
         total (float): Exposure time (µs) × analogue gain.
@@ -193,10 +205,10 @@ def split_exposure(total: float, limits: ExposureLimits) -> tuple[int, float]:
         tuple[int, float]: Exposure time (µs) and analogue gain.
     """
     total = min(max(total, limits.min_total), limits.max_total)
-    exposure = min(total / limits.min_gain, limits.max_us)
-    if exposure >= FLICKER_PERIOD_US:
+    base_gain = min(max(BASE_GAIN, limits.min_gain), limits.max_gain)
+    exposure = min(max(total / base_gain, limits.min_us), limits.max_us)
+    if FLICKER_PERIOD_US <= exposure < limits.max_us:
         exposure = FLICKER_PERIOD_US * math.floor(exposure / FLICKER_PERIOD_US)
-    exposure = max(exposure, limits.min_us)
     gain = min(max(total / exposure, limits.min_gain), limits.max_gain)
     return int(exposure), gain
 
@@ -274,6 +286,7 @@ class ExposureControl:
         exposure_us: float,
         gain: float,
         fps: float,
+        k: float | None = None,
     ) -> None:
         """
         Args:
@@ -282,14 +295,17 @@ class ExposureControl:
             exposure_us (float): Starting exposure time (µs).
             gain (float): Starting analogue gain.
             fps (float): Frames per second of the camera.
+            k (float | None): The percentile / background relation learned
+                before under the same lights, if known.
         """
         self.target = float(target)
         self.limits = limits
         self.fps = max(1, round(fps))
         self.total = self._clamp(exposure_us * gain)
-        # percentile / background, to measure the background without the
-        # mask during a pause
-        self.k: float | None = None
+        # percentile / background, to estimate the background without the
+        # mask when no background is left (it depends on the lights: day
+        # light has bright reflections that IR light has not)
+        self.k: float | None = k
         self.paused_since: float | None = None
         self._levels: list[float] = []
         self._frames = 0
@@ -338,7 +354,8 @@ class ExposureControl:
         """A light change of `ratio` (new / old brightness) was detected:
         jumps the exposure to compensate it and pauses the detection."""
         if ratio > 0:
-            self.total = self._clamp(self.total / ratio**GAMMA)
+            factor = min(max(ratio**-GAMMA, JUMP_STEP[0]), JUMP_STEP[1])
+            self.total = self._clamp(self.total * factor)
         self.start_pause(now)
 
     # ── frames ──────────────────────────────────────────────────────────────
@@ -409,11 +426,11 @@ class ExposureControl:
         self._pause_frames += 1
         if self._pause_frames % FAST_STEP_FRAMES != 0:
             return False
-        # Without the mask (it cannot be trusted while the light changes):
-        # the percentile, through its usual relation to the background
-        measured = self._unmasked_level(percentile)
-        if measured is None:
-            measured = level
+        # The background with the mask when there is some: too bright, nothing
+        # looks like a mouse and it is the median of the whole areas. Without
+        # background (far too dark, everything looks like a mouse), the
+        # unmasked percentile, not saturated then.
+        measured = level if level is not None else self._unmasked_level(percentile)
         if measured is None or measured <= 0:
             return False
         ratio = self.target / measured
@@ -433,10 +450,9 @@ class ExposureControl:
     def _unmasked_level(self, percentile: float | None) -> float | None:
         """The background estimated from the unmasked percentile, through
         its usual relation to the background (k), or the percentile itself
-        before k is known. Used when the mask cannot be trusted: during a
-        pause, and when almost every pixel is detected as a mouse, which
-        means the image is far too dark (or too bright for white mice) for
-        the thresholds, not that four areas are full of mice."""
+        before k is known. Used when almost every pixel is detected as a
+        mouse, which means the image is far too dark (or too bright for white
+        mice) for the thresholds, not that four areas are full of mice."""
         if percentile is None:
             return None
         return percentile / self.k if self.k else percentile

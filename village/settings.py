@@ -605,9 +605,11 @@ threshold are discarded as they likely reflect movement artifacts
 system so that the background of the corridor areas (the pixels that are not a
 mouse) stays at CORRIDOR_BACKGROUND_TARGET. Sudden light changes (all the areas
 changing at once) are compensated, and the detection pauses until the image
-settles (no door moves meanwhile). OFF: the camera's own auto exposure, with
-EXPOSURE_DAY_CORRIDOR and EXPOSURE_NIGHT_CORRIDOR. After turning it ON,
-recalibrate the day and night thresholds of the areas.""",
+settles (no door moves meanwhile). The exposure time does the work at a gain
+of 3; the gain goes up only once the exposure time is at its maximum (the frame
+duration), up to the maximum of the camera. OFF: the camera's own auto
+exposure, with EXPOSURE_DAY_CORRIDOR and EXPOSURE_NIGHT_CORRIDOR. After turning
+it ON, recalibrate the day and night thresholds of the areas.""",
     ),
     Setting(
         "CORRIDOR_BACKGROUND_TARGET",
@@ -615,22 +617,6 @@ recalibrate the day and night thresholds of the areas.""",
         int,
         """Brightness (0-255) at which CORRIDOR_EXPOSURE_CONTROL keeps the
 background of the corridor areas.""",
-    ),
-    Setting(
-        "CORRIDOR_EXPOSURE_LIMITS",
-        [100, 40000],
-        list[int],
-        """Minimum and maximum exposure time (microseconds) of the corridor
-camera with CORRIDOR_EXPOSURE_CONTROL. Longer exposures give more light but a
-moving mouse looks blurred.""",
-    ),
-    Setting(
-        "CORRIDOR_MAX_GAIN",
-        8.0,
-        float,
-        """Maximum analogue gain of the corridor camera with
-CORRIDOR_EXPOSURE_CONTROL, used once the exposure time is at its maximum.
-Higher gains give more light but more noise.""",
     ),
 ]
 

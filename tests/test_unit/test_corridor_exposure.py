@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 
 from village.scripts.corridor_exposure import (
+    BASE_GAIN,
     FLICKER_PERIOD_US,
     PAUSE_MAX_S,
     AreaMeasure,
@@ -16,7 +17,8 @@ from village.scripts.corridor_exposure import (
     split_exposure,
 )
 
-LIMITS = ExposureLimits(min_us=100, max_us=40000, min_gain=1.0, max_gain=8.0)
+# as the corridor camera at 10 fps: up to the frame duration, gain up to 16
+LIMITS = ExposureLimits(min_us=100, max_us=100000, min_gain=1.0, max_gain=16.0)
 FPS = 10
 
 
@@ -62,18 +64,25 @@ def level(control: ExposureControl, corridor: FakeCorridor) -> float:
 # ── split_exposure ─────────────────────────────────────────────────────────
 
 
-def test_split_exposure_uses_exposure_time_first_and_multiples_of_10_ms():
-    assert split_exposure(5000, LIMITS) == (5000, 1.0)
-    exposure, gain = split_exposure(25000, LIMITS)
-    assert exposure == 20000 and gain == pytest.approx(1.25)
-    exposure, gain = split_exposure(100000, LIMITS)
-    assert exposure == 40000 and gain == pytest.approx(2.5)
+def test_split_exposure_works_with_the_exposure_time_at_the_base_gain():
+    assert split_exposure(BASE_GAIN * 5000, LIMITS) == (5000, BASE_GAIN)
+    # above 10 ms, multiples of 10 ms, the gain a little above the base
+    exposure, gain = split_exposure(BASE_GAIN * 25000, LIMITS)
+    assert exposure == 20000 and gain == pytest.approx(BASE_GAIN * 1.25)
     assert exposure % FLICKER_PERIOD_US == 0
 
 
-def test_split_exposure_is_clamped_to_the_limits():
+def test_split_exposure_raises_the_gain_only_at_the_maximum_exposure():
+    assert split_exposure(BASE_GAIN * 100000, LIMITS) == (100000, BASE_GAIN)
+    exposure, gain = split_exposure(1000000, LIMITS)
+    assert exposure == 100000 and gain == pytest.approx(10.0)
+    assert split_exposure(10**9, LIMITS) == (100000, 16.0)
+
+
+def test_split_exposure_lowers_the_gain_only_at_the_minimum_exposure():
+    exposure, gain = split_exposure(150, LIMITS)
+    assert exposure == 100 and gain == pytest.approx(1.5)
     assert split_exposure(10, LIMITS) == (100, 1.0)
-    assert split_exposure(10**9, LIMITS) == (40000, 8.0)
 
 
 # ── measure_area ───────────────────────────────────────────────────────────
@@ -252,3 +261,53 @@ def test_dilate_widens_the_mask_in_every_direction():
     assert widened.sum() == 25
     assert widened[2:7, 2:7].all()
     assert dilate(mask, 0) is mask
+
+
+def test_a_new_period_with_reflections_converges_without_oscillating():
+    """Night to day: the day control starts paused, from an exposure 3 times
+    too long, and day light has bright reflections (the unmasked percentile
+    is saturated). It must come down smoothly, measuring with the mask."""
+
+    class Reflective(FakeCorridor):
+        def measures(self, total: float) -> list[AreaMeasure]:
+            return [
+                AreaMeasure(min(255.0, b), min(255.0, b * 1.8), 0.0)
+                for b in self.backgrounds(total)
+            ]
+
+    corridor = Reflective([100, 110, 120, 130])
+    right = ExposureControl(150, LIMITS, 5000, 1.0, FPS)
+    run(right, corridor, 30)
+    control = ExposureControl(150, LIMITS, right.total * 3, 1.0, FPS)
+    control.start_pause(0.0)
+    applied = [control.total] * 3
+    totals = []
+    t = 0.0
+    while control.paused:
+        t += 1 / FPS
+        if control.update(corridor.measures(applied[0]), t):
+            applied.append(control.total)
+        else:
+            applied.append(applied[-1])
+        applied.pop(0)
+        totals.append(control.total)
+    assert control.events() == ["pause_end"]
+    assert min(totals) > 0.5 * right.total  # no plunge
+    changes = np.sign(np.diff([x for i, x in enumerate(totals) if i % 4 == 0]))
+    changes = changes[changes != 0]
+    assert (np.diff(changes) != 0).sum() <= 1  # at most one change of direction
+    assert level(control, corridor) == pytest.approx(150, rel=0.15)
+
+
+def test_the_relation_learned_before_is_used_without_background():
+    control = ExposureControl(150, LIMITS, 10000, 1.0, FPS, k=1.5)
+    measures = [AreaMeasure(None, 150, 0.0)] * 4  # 150 / 1.5 = 100: too dark
+    for i in range(FPS):
+        control.update(measures, i / FPS)
+    assert control.total > 10000
+
+
+def test_the_jump_after_a_light_change_is_limited():
+    control = ExposureControl(150, LIMITS, 20000, 1.0, FPS)
+    control.light_change(10.0, 0.0)
+    assert control.total == pytest.approx(5000)

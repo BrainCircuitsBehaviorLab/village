@@ -114,8 +114,6 @@ _CONDITIONAL_KEYS: dict[str, str] = {
 # Settings hidden unless another setting has a specific value.
 _HIDDEN_UNLESS: dict[str, tuple[str, Any]] = {
     "CORRIDOR_BACKGROUND_TARGET": ("CORRIDOR_EXPOSURE_CONTROL", Active.ON),
-    "CORRIDOR_EXPOSURE_LIMITS": ("CORRIDOR_EXPOSURE_CONTROL", Active.ON),
-    "CORRIDOR_MAX_GAIN": ("CORRIDOR_EXPOSURE_CONTROL", Active.ON),
     "AREA_EXTRA_HOURS": ("CORRIDOR_AREA_EXTRA", Active.ON),
     "COLOR_EXTRA": ("CORRIDOR_AREA_EXTRA", Active.ON),
     "CAM_BOX_STREAM_PORT": ("CAM_BOX_STREAM", Active.ON),

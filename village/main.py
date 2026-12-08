@@ -244,6 +244,12 @@ def system_run() -> None:
                 manager.hourly_checks()
 
             if manager.cycle_change_detector.has_cycle_changed():
+                # The lights first, then the camera, so the corridor exposure
+                # control starts the new period under its lights (the 24 h
+                # report of cycle_checks, which also sets them, can take a
+                # while)
+                if manager.use_of_corridor:
+                    manager.check_corridor_lights()
                 cam_corridor.change = True
                 manager.cycle_checks()
 
