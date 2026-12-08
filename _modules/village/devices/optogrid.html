@@ -695,7 +695,7 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="138">        <span class="k">return</span> <span class="s2">"&lt;decode error&gt;"</span>
 </span><span data-line="139">
 </span><span data-line="140">
-</span><span data-line="141"><span class="k">def</span><span class="w"> </span><span class="nf">_decode_imu</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="nb">bytes</span><span class="p">):</span>
+</span><span data-line="141"><span class="k">def</span><span class="w"> </span><span class="nf">_decode_imu</span><span class="p">(</span><span class="n">data</span><span class="p">:</span> <span class="nb">bytes</span> <span class="o">|</span> <span class="nb">bytearray</span><span class="p">):</span>
 </span><span data-line="142"><span class="w">    </span><span class="sd">"""Decode an IMU data packet: uint32 sample count + 9 int16 sensor values</span>
 </span><span data-line="143"><span class="sd">    (acc x/y/z, gyro x/y/z, mag x/y/z). Returns a list of 10 ints."""</span>
 </span><span data-line="144">    <span class="n">sample_count</span> <span class="o">=</span> <span class="nb">int</span><span class="o">.</span><span class="n">from_bytes</span><span class="p">(</span><span class="n">data</span><span class="p">[:</span><span class="mi">4</span><span class="p">],</span> <span class="s2">"little"</span><span class="p">)</span>
@@ -1639,7 +1639,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../../_static/documentation_options.js?v=039ec9ea"></script>
+      <script src="../../../_static/documentation_options.js?v=282dfc2b"></script>
       <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../../_static/design-tabs.js?v=fcb327ea"></script>
