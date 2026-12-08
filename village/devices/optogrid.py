@@ -138,7 +138,7 @@ def _decode(uuid: str, data: bytes) -> str:
         return "<decode error>"
 
 
-def _decode_imu(data: bytes):
+def _decode_imu(data: bytes | bytearray):
     """Decode an IMU data packet: uint32 sample count + 9 int16 sensor values
     (acc x/y/z, gyro x/y/z, mag x/y/z). Returns a list of 10 ints."""
     sample_count = int.from_bytes(data[:4], "little")
