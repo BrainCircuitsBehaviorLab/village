@@ -134,6 +134,8 @@ Below the corridor and box detection areas, the `DETECTION SETTINGS` tab also pr
 *   **`sharpness`:** The in-camera sharpness/edge-enhancement level (0-16). Higher values increase contrast at edges, which can help the detection algorithm distinguish the animal from the background.
 *   **`ev`** (box only): Brightness compensation of the box camera's auto-exposure (`EV_BOX`), from -2 to +2 in steps of 0.5. `0` leaves the brightness to the camera; each +1 doubles the light the auto-exposure aims for (a brighter image) and each -1 halves it (darker, for example to avoid burnt highlights or reflections). It cannot brighten the image any more once the exposure time is at its maximum (the frame duration: 33 ms at 30 fps) and the gain at the maximum of the camera: then more light is needed.
 
+Below these controls, the `BOX ADJUSTMENTS` panel shows what the box camera reports for its frames, updated every second: `exposure` (the exposure time chosen by its auto-exposure), `gain` (the analogue gain) and `lens` (the lens position, in dioptres, which should follow `lens_position`; `-` if the camera has no focus motor). If `exposure` is at the frame duration and `gain` at 16, the box needs more light: `ev` cannot brighten the image any more.
+
 The exposure of the corridor camera is not set by hand: the system adjusts it (see [Corridor Exposure Control](#corridor-exposure-control)). Instead of controls, the `CORRIDOR ADJUSTMENTS` panel shows its current values, updated every second:
 
 *   **`exposure`:** The exposure time, in ms.

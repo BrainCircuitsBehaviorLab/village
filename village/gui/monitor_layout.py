@@ -1798,6 +1798,7 @@ class DetectionLayout(Layout):
 
         if manager.use_of_corridor:
             self.update_exposure_values()
+        self.update_box_camera_values()
 
         # corridor day/night: re-apply only when the effective day/night changes
         is_day = manager.corridor_cycle_is_day
@@ -1827,6 +1828,17 @@ class DetectionLayout(Layout):
         self.exposure_paused_label.setText(
             "detection PAUSED" if cam_corridor.detection_paused else ""
         )
+
+    def update_box_camera_values(self) -> None:
+        """Shows what the box camera reports for its frames."""
+        exposure_us = cam_box.exposure_us
+        gain = cam_box.analogue_gain
+        lens = cam_box.lens_position
+        self.box_camera_values["exposure"].setText(
+            f"{exposure_us / 1000:.1f} ms" if exposure_us else "-"
+        )
+        self.box_camera_values["gain"].setText(f"{gain:.1f}" if gain else "-")
+        self.box_camera_values["lens"].setText("-" if lens is None else f"{lens:.1f}")
 
     def draw_mice_buttons(self, name: str, row: int, column: int) -> None:
         """Draws detection limit buttons.
@@ -2035,6 +2047,36 @@ class DetectionLayout(Layout):
         )
         self.lbs.append(lb)
         row += 2
+
+        # what the box camera reports for its frames: shown, not editable
+        self.box_camera_values: dict[str, Label] = {}
+        for name, description in (
+            (
+                "exposure",
+                "Exposure time of the box camera, chosen by its auto-exposure. "
+                "It cannot be longer than the frame duration (33 ms at 30 fps).",
+            ),
+            (
+                "gain",
+                "Analogue gain of the box camera, chosen by its auto-exposure. "
+                "At the maximum exposure time and the maximum gain (16), the "
+                "image cannot get brighter: more light is needed, and ev has "
+                "no effect.",
+            ),
+            (
+                "lens",
+                "Lens position the box camera reports, in dioptres (0 = "
+                "infinity, 5 = 20 cm, 10 = 10 cm). It should follow "
+                "lens_position. '-' if the camera has no focus motor.",
+            ),
+        ):
+            self.create_and_add_label(
+                name, row, column, width, 2, color, description=description
+            )
+            self.box_camera_values[name] = self.create_and_add_label(
+                "", row, column + width, 9, 2, color, right_aligment=True
+            )
+            row += 2
 
     def _camera_changed(self, box: bool = True, corridor: bool = False) -> None:
         if box:

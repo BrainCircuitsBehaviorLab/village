@@ -268,6 +268,12 @@ class Camera:
         # user-configurable window (AREA_EXTRA_HOURS) instead of the fixed
         # 1-hour window used above for areas 1-4. Initialized before
         # set_properties() below, since set_properties() reads/writes these.
+        # what the camera reports for the last frame (its metadata), shown in
+        # the GUI. lens_position is None if the camera has no focus motor.
+        self.exposure_us = 0
+        self.analogue_gain = 0.0
+        self.lens_position: float | None = None
+
         self.has_area_extra = False
         self.area_extra_empty_limit = 0
         self.area_extra_occupied: int = 0
@@ -295,8 +301,6 @@ class Camera:
         # messages for the log, written by exposure_housekeeping() from the
         # background thread (not from the camera thread)
         self._exposure_messages: queue.Queue[tuple[str, str]] = queue.Queue()
-        self.exposure_us = 0  # from the frame metadata
-        self.analogue_gain = 0.0  # from the frame metadata
         self.backgrounds: list[float] = [float("nan")] * 4
         self.light_event = ""  # "change" / "pause" / ""
         # the current pause comes from a detected light change (not from a
@@ -976,6 +980,10 @@ class Camera:
                 elif self.clean_frame is not None:
                     self.clean_frame = None
                 metadata = request.get_metadata()
+                self.exposure_us = int(metadata.get("ExposureTime", 0))
+                self.analogue_gain = float(metadata.get("AnalogueGain", 0.0))
+                lens = metadata.get("LensPosition")
+                self.lens_position = None if lens is None else float(lens)
                 sensor_timestamp = metadata["SensorTimestamp"]
                 self.camera_timestamp = time_utils.monotonic_ns_to_timestamps(
                     sensor_timestamp
@@ -992,7 +1000,7 @@ class Camera:
                 self.detect_and_trigger()
                 if self.name == "CORRIDOR":
                     try:
-                        self._update_exposure(metadata)
+                        self._update_exposure()
                     except Exception:
                         with suppress(queue.Full):
                             error_queue.put_nowait(
@@ -1565,11 +1573,9 @@ class Camera:
             {"ExposureTime": control.exposure_us, "AnalogueGain": control.gain}
         )
 
-    def _update_exposure(self, metadata: dict[str, Any]) -> None:
+    def _update_exposure(self) -> None:
         """Called every corridor frame after the detection: measures the areas,
         detects light changes and adjusts the exposure."""
-        self.exposure_us = int(metadata.get("ExposureTime", 0))
-        self.analogue_gain = float(metadata.get("AnalogueGain", 0.0))
         self.light_event = ""
         control = self.exposure_control
         detector = self.light_detector

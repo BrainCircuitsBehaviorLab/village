@@ -315,9 +315,10 @@ class NullCamera:
     y_position: int = -1
     trigger_event = threading.Event()
     items_to_draw: dict[str, Any]
-    # corridor exposure control, shown in the GUI
+    # camera values and corridor exposure control, shown in the GUI
     exposure_us: int = 0
     analogue_gain: float = 0.0
+    lens_position: float | None = None
     background_level: float | None = None
     exposure_target: float = 0.0
     detection_paused: bool = False
