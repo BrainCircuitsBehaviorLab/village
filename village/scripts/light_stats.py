@@ -14,6 +14,10 @@ separate the two groups are:
   with a gradient split in two halves gives a high D but no valley; a dark
   mouse on a light floor gives a valley.
 
+And two ratios dark / bright, of the means and of the medians: a uniform
+empty area splits in two similar halves (ratio near 1), a dark object on a
+light floor gives a low ratio, whatever the lighting.
+
 Pure numpy, no OpenCV, so it can be unit tested.
 """
 
@@ -50,6 +54,8 @@ class Split:
     ashman_d: float
     eta: float
     valley_depth: float
+    mean_ratio: float  # dark mean / bright mean
+    median_ratio: float  # dark median / bright median
 
 
 @dataclass
@@ -174,5 +180,7 @@ def area_stats(roi: np.ndarray) -> AreaStats:
         ashman_d=ashman_d(dark, bright),
         eta=eta,
         valley_depth=valley_depth(hist, threshold),
+        mean_ratio=dark.mean / max(bright.mean, 1.0),
+        median_ratio=dark.median / max(bright.median, 1.0),
     )
     return stats
