@@ -211,9 +211,10 @@ polygons and/or circles defined in code.
 ```{admonition} Note
 :class: note
 This replaces the shape of one of the 4 existing areas — it does not add a
-5th area. Its status (`ALLOWED`/`NOT_ALLOWED`/`TRIGGER`/`OFF`) and its
-threshold keep working exactly as before, still set from the GUI (`MONITOR`
--> `DETECTION SETTINGS`). Only its position controls are hidden from the
+5th area. Its status (`ALLOWED`/`NOT_ALLOWED`/`TRIGGER`/`OFF`) keeps working
+exactly as before, still set from the GUI (`MONITOR` -> `DETECTION SETTINGS`),
+and only the pixels inside the shape count for its detection. Only its
+position controls are hidden from the
 GUI, since the shape is no longer a plain rectangle — a "defined with code"
 label is shown in their place instead, listing the area's `polygons`/
 `circles` coordinates (there's no draggable position control for them).
@@ -423,8 +424,17 @@ Both methods `draw` and `draw_preview` receive these attributes on `cam`
 
 **Detection results**
 
-- `cam.masks` — grayscale numpy arrays with the thresholded mask per area.
+- `cam.masks` — grayscale numpy arrays with the detection mask per area.
 - `cam.counts` — detected pixel count per area (`-1` if the area is OFF).
+- `cam.ratios` — ratio of the detection per area: median of the dark pixels /
+  median of the bright pixels of Otsu's split (`nan` if the area is OFF). Below
+  `cam.detection_ratio` (`DETECTION_RATIO_CORRIDOR` / `DETECTION_RATIO_BOX`) there
+  is an animal (see [The Detection Ratio](../system_operation/detection.md#the-detection-ratio)).
+- `cam.blind_areas` — bool list, `True` for an area too dark (black animals) or
+  too bright (white animals) to detect anything.
+- `cam.exposure_us`, `cam.analogue_gain`, `cam.lens_position` — what the camera
+  reports for the last frame (its exposure is automatic; `lens_position` is
+  `None` without a focus motor).
 - `cam.area1_is_triggered` ... `cam.area4_is_triggered` — tracked position inside
   a TRIGGER area. BOX only.
 - `cam.area1_animals` ... `cam.area4_animals` — animals in each area from its

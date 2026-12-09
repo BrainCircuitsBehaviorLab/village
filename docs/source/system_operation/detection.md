@@ -1,6 +1,8 @@
 ## Animal Detection & Tracking
 
-An automated animal detection algorithm operates continuously on both the corridor camera and the operant box camera. The algorithm processes each image by converting it to black-and-white pixels based on a set luminance threshold (pixels above the threshold are marked white, and those below are marked black). By counting the pixels of the animal's color (black by default, see `DETECTION_COLOR` below), the system determines whether a specific area is empty, contains one animal, or holds multiple animals.
+An automated animal detection algorithm operates continuously on both the corridor camera and the operant box camera. In every frame, the pixels of each detection area are split into two groups, dark and bright, with Otsu's method, which finds the grey level that best separates them. The group of the animal's color (the dark one by default, see `DETECTION_COLOR` below) is taken as an animal only if it is clearly darker than the rest of the area (see [The Detection Ratio](#the-detection-ratio)); otherwise the whole area is background. By counting the pixels of the animal, the system determines whether a specific area is empty, contains one animal, or holds multiple animals.
+
+There are no thresholds to tune and no exposure settings: both cameras use their automatic exposure, and the split follows the light in every frame, during the day, at night with IR, and when a light is turned on or off.
 
 In addition to this pixel-counting baseline, an advanced tracking algorithm runs by default on the operant box camera feed. This module tracks the animal’s absolute position in real time utilizing OpenCV’s contour detection (`findContours`) to compute the exact center of mass (centroid) of the subject.
 
@@ -53,30 +55,57 @@ are completely inside Area 3, which is why the system also enforces a maximum pi
 count condition, described below.
 ```
 
-The system classifies the occupancy of each area based on three key parameters:
-*   **`threshold` (`thr_day` / `thr_night`):** The numerical value that determines whether a pixel is classified as white or black. This parameter is adjusted independently for each area, and for the corridor, independently for day and night: each corridor area exposes two controls, `thr_day` and `thr_night`, so lighting changes between day and night don't require re-calibrating on the fly. The one that is not currently effective is shown greyed out. Operant box areas only have a single `threshold`, since the box has no automated day/night lighting cycle and lighting stays the same throughout the task. Whichever threshold is active, it should be tuned so that when the area is completely empty, the detected pixel count is zero, and when an animal is present, it captures the maximum possible number of pixels.
+The system classifies the occupancy of each area based on two pixel limits:
 *   **`empty_limit`:** An area is empty while its number of detected pixels is below this value, and occupied once it reaches it (20 by default).
-*   **`subject_limit`:** The maximum pixel threshold for a single animal. Exceeding this limit flags the area as potentially containing multiple subjects.
+*   **`subject_limit`:** The maximum number of pixels of a single animal. Exceeding this limit flags the area as potentially containing multiple subjects.
 
-To calibrate the binarization threshold, allow an animal into the corridor and enable the `VIEW_DETECTION` overlay. This visual feedback highlights the binarized pixels in real time, letting you tune parameters accurately; remember to calibrate `thr_day` under daytime lighting and `thr_night` under nighttime/IR lighting, since they are independent values:
+To check the detection, allow an animal into the corridor and enable the `VIEW_DETECTION` overlay, which highlights the detected pixels in real time:
 
 ![Detection](/_static/detection.webp)
 
 
-To calibrate the remaining two limits (`empty_limit` and `subject_limit`), review the following empirical example:
+To calibrate the two limits (`empty_limit` and `subject_limit`), review the following empirical example:
 
 
 ![Mice positions](/_static/mice_positions.webp)
 
 In this scenario, a single animal typically occupies between 1,800 and 2,800 pixels depending on its posture, whereas two overlapping mice occupy between 2,600 and 3,600 pixels. Setting the `subject_limit` to approximately 2,500 pixels establishes a safe operational margin, though there may be cases where a single animal is not allowed to enter if it stretches fully.
 
-Even with conservative thresholds, two animals can be misdetected as a single subject if they align perfectly by stacking on top of each other. To minimize such errors, the gating algorithm mandates that all camera conditions remain stable for at least **500 ms** following an RFID detection, as it is highly improbable for two animals to maintain such static, perfect alignment for that duration.
+Even with conservative limits, two animals can be misdetected as a single subject if they align perfectly by stacking on top of each other. To minimize such errors, the gating algorithm mandates that all camera conditions remain stable for at least **500 ms** following an RFID detection, as it is highly improbable for two animals to maintain such static, perfect alignment for that duration.
 
 
 ```{admonition} Calibration Best Practices
 :class: warning
 * **Never set `empty_limit` to zero:** Always maintain a small tolerance margin (20 pixels by default; raise it if the empty corridor shows some noise). With `empty_limit` at zero no area can ever be empty, so the system would lock, preventing animals from entering the operant box.
-* **Be conservative with `subject_limit`:** It is critical to prevent a double-entry (two animals sneaking into the operant box together). Set this threshold tightly. If a single animal stretches out fully and temporarily exceeds the limit, it will simply be denied entry and can retry later.
+* **Be conservative with `subject_limit`:** It is critical to prevent a double-entry (two animals sneaking into the operant box together). Set this limit tightly. If a single animal stretches out fully and temporarily exceeds the limit, it will simply be denied entry and can retry later.
+```
+
+---
+
+### The Detection Ratio
+
+Below its position controls, every area of the `DETECTION SETTINGS` tab shows its live **ratio**: the median of the dark group divided by the median of the bright group.
+
+*   **An empty area** splits into two similar halves of the floor, so its ratio is close to 1 (typically 0.85-0.95).
+*   **An area with a black mouse** has a dark group much darker than the floor, so its ratio is low (typically 0.2-0.5).
+
+The dark group (the bright one for white animals) is an animal only when the ratio is below `DETECTION_RATIO_CORRIDOR` or `DETECTION_RATIO_BOX` (0.75 by default), set with the `ratio` control of each camera's adjustments panel (see below). The label shows `← ANIMAL` when this happens. The ratio does not depend on the exposure: when the light changes, the floor and the animal get brighter or darker together.
+
+Check the ratio of every area with the corridor empty, during the day and at night. It should stay clearly above the limit. An area whose floor is very unevenly lit (much brighter on one side than on the other) splits into its bright and its dark side, and its ratio drops even when it is empty. If that happens, even out the light, make the area smaller, or lower the limit.
+
+```{admonition} Too dark / too bright
+:class: note
+An area cannot tell an animal from the floor when the floor gets too close to the color of the animal:
+
+*   **Black animals:** the floor (the median of the bright group) is below grey level 20. There is not enough light, or the automatic exposure is still adapting after the lights changed (it takes about a second). The label shows `too dark`.
+*   **White animals:** the floor (the median of the dark group) is above grey level 235, the image is saturating. The label shows `too bright`.
+
+In the corridor such an area counts as occupied, so the doors wait until the image is good again.
+```
+
+```{admonition} Light inspector
+:class: tip
+To look at the brightness of an area in detail, stop VILLAGE and run `python -m village.scripts.light_inspector --camera 0` on the Raspberry Pi. It shows the camera with manual or automatic exposure, gain and lens position, and, for an area drawn on the image, its histogram, Otsu's split, the ratio and other statistics. It also works on a recorded video (`--video file.mp4`) or a saved frame (`--image file.png`).
 ```
 
 ---
@@ -116,12 +145,12 @@ In the reference image above, the corridor and the touchscreen area are elevated
 
 ```{admonition} Note
 :class: note
-While a task is running, a customizable function is called on every frame of the box camera. Besides `areaN_is_triggered` and the animal's $(x, y)$ coordinates, it receives `areaN_animals` for every active area: `0`, `1` or `2` (two or more) animals, computed from the area's pixel count and the `empty_limit` and `subject_limit` thresholds, without tracking (`-1` if the area is `OFF`). This makes it possible to act both when an animal is in an area and when the area is empty (for example, closing a door only when nothing is under it), and to write code that depends on the continuous coordinate stream to log trajectories or trigger position-dependent stimuli. See [Reacting to the Animal's Position](../devices/camera.md#reacting-to-the-animals-position).
+While a task is running, a customizable function is called on every frame of the box camera. Besides `areaN_is_triggered` and the animal's $(x, y)$ coordinates, it receives `areaN_animals` for every active area: `0`, `1` or `2` (two or more) animals, computed from the area's pixel count and the `empty_limit` and `subject_limit` limits, without tracking (`-1` if the area is `OFF`). This makes it possible to act both when an animal is in an area and when the area is empty (for example, closing a door only when nothing is under it), and to write code that depends on the continuous coordinate stream to log trajectories or trigger position-dependent stimuli. See [Reacting to the Animal's Position](../devices/camera.md#reacting-to-the-animals-position).
 ```
 
 ---
 
-### Camera Adjustments: Lens Position, Sharpness & Exposure
+### Camera Adjustments: Lens Position, Sharpness & Detection Ratio
 
 Below the corridor and box detection areas, the `DETECTION SETTINGS` tab also provides a `CORRIDOR ADJUSTMENTS` panel (only shown when `USE_CORRIDOR` is **ON**) and a `BOX ADJUSTMENTS` panel, letting you tune each camera's image quality directly while watching the live preview, without having to go through `SETTINGS`:
 
@@ -132,6 +161,6 @@ Below the corridor and box detection areas, the `DETECTION SETTINGS` tab also pr
 
 *   **`lens_position`:** The focus position of the camera lens (0-10). Increase or decrease it while watching the preview until the image is sharp.
 *   **`sharpness`:** The in-camera sharpness/edge-enhancement level (0-16). Higher values increase contrast at edges, which can help the detection algorithm distinguish the animal from the background.
-*   **`exposure`:** Exposure mode (0-2). `0` = normal auto-exposure. `1` = long-exposure mode, letting the camera use longer exposure times for a brighter, cleaner image in low light. `2` = long exposure plus extra digital gain, for the brightest (but noisiest) result.
+*   **`ratio`:** The detection ratio of the camera (`DETECTION_RATIO_CORRIDOR` / `DETECTION_RATIO_BOX`, 0.75 by default, see [The Detection Ratio](#the-detection-ratio)).
 
-For the corridor camera, `exposure` is split into `exposure_day` and `exposure_night`, following the same `Corridor Cycle` logic as the area thresholds: the value that is not currently effective is shown greyed out, and switching between `DAY`/`NIGHT`/`AUTO` (in `AUTO`, at the `DAYTIME`/`NIGHTTIME` boundaries) applies the corresponding stored value automatically. The box camera, which has no automated day/night cycle, has a single `exposure` control instead.
+Below them, each panel shows what the camera reports for the last frame: its exposure time and analogue gain, both chosen by its automatic exposure, and the lens position (if the camera has a focus motor). There are no exposure controls: the detection does not depend on the exposure.

@@ -31,6 +31,7 @@ from village.custom_classes.camera_area_base import CameraAreaBase
 from village.manager import manager
 from village.scripts.camera_stream import CameraStream
 from village.scripts.error_queue import error_queue
+from village.scripts.light_stats import otsu_split
 from village.scripts.log import log
 from village.scripts.time_utils import TimeUtils, time_utils
 from village.settings import Color, settings
@@ -50,6 +51,16 @@ RESTART_BACKOFF_MAX_S = 900
 # broken camera does not keep disturbing the task (sound, timing). Outside a
 # session only the backoff above applies.
 BOX_MAX_RESTARTS_PER_SESSION = 3
+
+# Otsu detection: an area is blind (it cannot tell an animal from the floor)
+# when its background gets close to the color of the animal. Black animals:
+# the background (the median of the bright group) below MIN_BACKGROUND_LEVEL,
+# too dark (no light, or the automatic exposure still adapting after the
+# lights changed). White animals: the background (the median of the dark
+# group) above MAX_BACKGROUND_LEVEL, too bright (the image saturating). In the
+# corridor a blind area counts as occupied, so the doors wait.
+MIN_BACKGROUND_LEVEL = 20
+MAX_BACKGROUND_LEVEL = 235
 
 # info about picamera2: https://datasheets.raspberrypi.com/camera/picamera2-manual.pdf
 
@@ -115,25 +126,6 @@ class LowFreqQPicamera2(QPicamera2):
         self._cam.task_is_running = manager.state.task_is_running()
         manager.camera_draw.draw_preview(self._cam, painter)
         painter.restore()
-
-
-# --- Exposure level encoding ------------------------------------------------
-# The EXPOSURE_* settings are a single 0-2 brightness level (higher = brighter),
-# each packing an AeExposureMode + an ExposureValue bias:
-#     0 -> Normal, EV 0   (dimmest in low light: Normal caps exposure early)
-#     1 -> Long,   EV 0   (longer exposure -> brighter/cleaner under IR)
-#     2 -> Long,   EV +1  (brighter target, uses digital gain -> brightest/noisier)
-# AeExposureMode int values: 0 = Normal, 2 = Long.
-
-
-def decode_exposure_setting(value: int) -> tuple[int, float, str]:
-    """Decode a 0-2 exposure level into (AeExposureMode, ExposureValue, name)."""
-    level = int(round(value))
-    if level <= 0:
-        return 0, 0.0, "normal EV0"
-    if level == 1:
-        return 2, 0.0, "long EV0"
-    return 2, 1.0, "long EV+1"
 
 
 # the camera class
@@ -272,6 +264,17 @@ class Camera:
 
         self.masks: list[Any] = [-1, -1, -1, -1]
         self.counts: list[int] = [-1, -1, -1, -1]
+        # Otsu detection of each area: median of the dark group / median of the
+        # bright group (nan if the area is OFF), and whether the area is blind:
+        # too dark or too bright to detect anything (see MIN_BACKGROUND_LEVEL)
+        self.ratios: list[float] = [float("nan")] * 4
+        self.blind_areas: list[bool] = [False] * 4
+        self.ratios_list: list[list[float]] = []
+        # what the camera reports for the last frame (its metadata), shown in
+        # the GUI. lens_position is None if the camera has no focus motor.
+        self.exposure_us = 0
+        self.analogue_gain = 0.0
+        self.lens_position: float | None = None
 
         # AREA_EXTRA: a 5th, special corridor area (see set_properties) that
         # checks the passage between the two homecages isn't blocked, over a
@@ -331,19 +334,13 @@ class Camera:
         # black or white detection setting
         self.color: Color = settings.get("DETECTION_COLOR")
 
-        # areas and thresholds settings
+        # areas settings
         self.areas: list[list[int]] = []
-        self.thresholds: list[int] = []
         self.number_of_areas = 4
-
-        # Corridor areas carry two thresholds: index 4 = day (visible light,
-        # black mouse), index 5 = night (IR only, greyish mouse).
-        day = self.name == "CORRIDOR" and manager.corridor_cycle_is_day
 
         for i in range(1, self.number_of_areas + 1):
             area = settings.get("AREA" + str(i) + "_" + self.name)
             self.areas.append(area[0:4])
-            self.thresholds.append(area[5] if (not day and len(area) > 5) else area[4])
 
         # areas active and allowed settings. An area is either OFF (nothing
         # set) or exactly one of ALLOWED / NOT_ALLOWED / TRIGGER.
@@ -398,9 +395,6 @@ class Camera:
         if self.has_area_extra:
             area_extra = settings.get("AREA_EXTRA_CORRIDOR")
             self.areas.append(area_extra[0:4])
-            self.thresholds.append(
-                area_extra[5] if (not day and len(area_extra) > 5) else area_extra[4]
-            )
             self.areas_active.append(True)
             self.areas_allowed.append(True)
             self.areas_not_allowed.append(False)
@@ -421,8 +415,11 @@ class Camera:
             grow = len(self.areas) - len(self.masks)
             self.masks.extend([-1] * grow)
             self.counts.extend([-1] * grow)
+            self.ratios.extend([float("nan")] * grow)
+            self.blind_areas.extend([False] * grow)
 
         # detection settings
+        self.detection_ratio = float(settings.get("DETECTION_RATIO_" + self.name))
         self.zero_or_one_mouse = settings.get("DETECTION_OF_MOUSE_" + self.name)[0]
         self.one_or_two_mice = settings.get("DETECTION_OF_MOUSE_" + self.name)[1]
         self.view_detection = settings.get("VIEW_DETECTION_" + self.name) == Active.ON
@@ -448,15 +445,6 @@ class Camera:
 
         self.cam.set_controls({"LensPosition": lensposition})
         self.cam.set_controls({"Sharpness": sharpness})
-
-        # exposure settings
-        if self.name == "CORRIDOR":
-            key = "EXPOSURE_DAY_CORRIDOR" if day else "EXPOSURE_NIGHT_CORRIDOR"
-        else:
-            key = "EXPOSURE_BOX"
-        value = settings.get(key)
-        ae_mode, ev, _mode_name = decode_exposure_setting(value)
-        self.cam.set_controls({"ExposureValue": ev, "AeExposureMode": ae_mode})
 
     def start_stream(self) -> None:
         """Starts the live view of the camera in a web browser, at
@@ -710,6 +698,7 @@ class Camera:
         self.trial = 0
         self.frames = []
         self.camera_timestamps = []
+        self.ratios_list = []
         self.x_positions = []
         self.y_positions = []
         self.trials = []
@@ -808,6 +797,12 @@ class Camera:
         # The corridor is not trial-structured: its trial is always 0
         if self.name == "CORRIDOR":
             df = df.drop(columns="trial")
+            # the ratio of the Otsu detection of each area (see _detect_area)
+            ratios = pd.DataFrame(
+                self.ratios_list[: len(df)],
+                columns=["ratio1", "ratio2", "ratio3", "ratio4"],
+            ).round(3)
+            df = pd.concat([df, ratios], axis=1)
 
         df.to_csv(self.path_csv, index=False, sep=";")
 
@@ -944,6 +939,10 @@ class Camera:
                 elif self.clean_frame is not None:
                     self.clean_frame = None
                 metadata = request.get_metadata()
+                self.exposure_us = int(metadata.get("ExposureTime", 0))
+                self.analogue_gain = float(metadata.get("AnalogueGain", 0.0))
+                lens = metadata.get("LensPosition")
+                self.lens_position = None if lens is None else float(lens)
                 sensor_timestamp = metadata["SensorTimestamp"]
                 self.camera_timestamp = time_utils.monotonic_ns_to_timestamps(
                     sensor_timestamp
@@ -1096,23 +1095,34 @@ class Camera:
         except queue.Full:
             pass
 
+    @property
+    def blind_text(self) -> str:
+        """Why an area is blind: too dark (black animals, the floor gets dark)
+        or too bright (white animals, the floor gets bright)."""
+        return "too dark" if self.color == Color.BLACK else "too bright"
+
+    def _clear_area(self, index: int) -> None:
+        """An area that is OFF (or empty): no detection."""
+        self.masks[index] = -1
+        self.counts[index] = -1
+        self.ratios[index] = float("nan")
+        self.blind_areas[index] = False
+
     def detect_black(self) -> None:
-        """Detects black objects in defined areas using thresholding."""
+        """Detects black objects in defined areas (see _detect_area)."""
         for index, (x1, y1, x2, y2) in enumerate(self.areas):
             if self.areas_active[index]:
                 self._detect_area(index, x1, y1, x2, y2, cv2.THRESH_BINARY_INV)
             else:
-                self.masks[index] = -1
-                self.counts[index] = -1
+                self._clear_area(index)
 
     def detect_white(self) -> None:
-        """Detects white objects in defined areas using thresholding."""
+        """Detects white objects in defined areas (see _detect_area)."""
         for index, (x1, y1, x2, y2) in enumerate(self.areas):
             if self.areas_active[index]:
                 self._detect_area(index, x1, y1, x2, y2, cv2.THRESH_BINARY)
             else:
-                self.masks[index] = -1
-                self.counts[index] = -1
+                self._clear_area(index)
 
     @property
     def custom_areas(self) -> dict[int, CameraAreaBase]:
@@ -1135,10 +1145,23 @@ class Camera:
         """Binarizes area `index`'s own ROI (== self.areas[index], which for
         an override is the shape's bounding box, see set_properties).
 
+        The pixels of the area are split in two groups, dark and bright, with
+        Otsu's method. The group of the animal (the dark one for black mice,
+        flag THRESH_BINARY_INV, the bright one for white mice, THRESH_BINARY)
+        is an animal only if the median of the dark group / the median of the
+        bright group is below DETECTION_RATIO_<camera>: an empty area splits
+        in two similar halves (ratio near 1), so it stays all background. The
+        ratio does not depend on the exposure, so the detection works with
+        any light and the automatic exposure of the camera. An area whose
+        background gets close to the color of the animal is blind
+        (self.blind_areas): below MIN_BACKGROUND_LEVEL for black animals (too
+        dark), above MAX_BACKGROUND_LEVEL for white ones (too bright).
+
         For a plain rectangle area, that's the whole story. For an area
-        overridden by a CustomAreaBase (self.custom_areas), the shape's
-        cached mask is cropped to that same ROI and ANDed in — only the
-        bounding box is ever thresholded/masked, never the full frame.
+        overridden by a CustomAreaBase (self.custom_areas), only the pixels
+        inside the shape (its cached mask, cropped to that same ROI) count
+        for the split, and the result is ANDed with it — only the bounding
+        box is ever thresholded/masked, never the full frame.
 
         If `mask` is given (position tracking is on, see
         detect_black/white_position_contours), this area's detection is also
@@ -1147,19 +1170,32 @@ class Camera:
         """
         roi = self.gray_frame[y1:y2, x1:x2]
         if roi.size == 0:
-            self.masks[index] = -1
-            self.counts[index] = -1
+            self._clear_area(index)
             return
-
-        _, roi_bin = cv2.threshold(roi, self.thresholds[index], 255, flag)
-        roi_bin = np.asarray(roi_bin, dtype=np.uint8)
 
         # custom_areas overrides only ever target BOX areas; detect_black/
         # detect_white also run for CORRIDOR, which must never match here.
         override = self.custom_areas.get(index + 1) if self.name == "BOX" else None
-        if override is not None:
-            shape_roi = override.mask()[y1:y2, x1:x2]
-            roi_bin = cv2.bitwise_and(roi_bin, roi_bin, mask=shape_roi)
+        shape_roi = None if override is None else override.mask()[y1:y2, x1:x2]
+
+        hist = cv2.calcHist([roi], [0], shape_roi, [256], [0, 256]).ravel()
+        threshold, ratio, dark_median, bright_median = otsu_split(hist)
+        if hist.sum() == 0:
+            blind = False
+        elif flag == cv2.THRESH_BINARY_INV:  # black animals: bright background
+            blind = bright_median < MIN_BACKGROUND_LEVEL
+        else:  # white animals: dark background
+            blind = dark_median > MAX_BACKGROUND_LEVEL
+        self.ratios[index] = ratio
+        self.blind_areas[index] = blind
+
+        if threshold is not None and ratio < self.detection_ratio and not blind:
+            _, roi_bin = cv2.threshold(roi, threshold, 255, flag)
+            roi_bin = np.asarray(roi_bin, dtype=np.uint8)
+            if shape_roi is not None:
+                roi_bin = cv2.bitwise_and(roi_bin, roi_bin, mask=shape_roi)
+        else:  # all background
+            roi_bin = np.zeros(roi.shape, dtype=np.uint8)
 
         if mask is not None:
             sub = mask[y1:y2, x1:x2]
@@ -1175,8 +1211,7 @@ class Camera:
             if self.areas_active[index]:
                 self._detect_area(index, x1, y1, x2, y2, cv2.THRESH_BINARY_INV, mask)
             else:
-                self.masks[index] = -1
-                self.counts[index] = -1
+                self._clear_area(index)
 
         contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
 
@@ -1215,8 +1250,7 @@ class Camera:
             if self.areas_active[index]:
                 self._detect_area(index, x1, y1, x2, y2, cv2.THRESH_BINARY, mask)
             else:
-                self.masks[index] = -1
-                self.counts[index] = -1
+                self._clear_area(index)
 
         contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
 
@@ -1255,6 +1289,8 @@ class Camera:
             self.trials.append(self.trial)
             self.annotations.append(self.annotation)
             self.camera_timestamps.append(self.camera_timestamp)
+            if self.name == "CORRIDOR":
+                self.ratios_list.append(self.ratios[:4])
             if self.tracking:
                 self.x_positions.append(self.x_position)
                 self.y_positions.append(self.y_position)
@@ -1298,6 +1334,16 @@ class Camera:
         Returns:
             bool: True if areas are okay, False otherwise.
         """
+        blind = [i + 1 for i in range(4) if self.blind_areas[i]]
+        if blind:
+            log.info(
+                "Corridor "
+                + self.blind_text
+                + " to detect in area"
+                + ", area".join(str(i) for i in blind),
+                subject=manager.subject.name,
+            )
+            return False
         if self.counts[0] >= self.zero_or_one_mouse:
             log.info(
                 "Detection in area1: " + str(self.counts[0]),
@@ -1404,20 +1450,20 @@ class Camera:
         self.area_extra_total = 0
 
     def area_1_empty(self) -> bool:
-        """Checks if area 1 is empty."""
-        return self.counts[0] < self.zero_or_one_mouse
+        """Checks if area 1 is empty (a blind area is not)."""
+        return not self.blind_areas[0] and self.counts[0] < self.zero_or_one_mouse
 
     def area_2_empty(self) -> bool:
-        """Checks if area 2 is empty."""
-        return self.counts[1] < self.zero_or_one_mouse
+        """Checks if area 2 is empty (a blind area is not)."""
+        return not self.blind_areas[1] and self.counts[1] < self.zero_or_one_mouse
 
     def area_3_empty(self) -> bool:
-        """Checks if area 3 is empty."""
-        return self.counts[2] < self.zero_or_one_mouse
+        """Checks if area 3 is empty (a blind area is not)."""
+        return not self.blind_areas[2] and self.counts[2] < self.zero_or_one_mouse
 
     def area_4_empty(self) -> bool:
-        """Checks if area 4 is empty."""
-        return self.counts[3] < self.zero_or_one_mouse
+        """Checks if area 4 is empty (a blind area is not)."""
+        return not self.blind_areas[3] and self.counts[3] < self.zero_or_one_mouse
 
     def take_picture(self) -> None:
         """Captures a snapshot from the camera."""

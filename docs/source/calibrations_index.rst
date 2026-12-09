@@ -13,5 +13,4 @@ CALIBRATIONS
     calibrations/water.md
     calibrations/sound.md
     calibrations/camera.md
-    calibrations/thresholds.md
     calibrations/optogrid.md

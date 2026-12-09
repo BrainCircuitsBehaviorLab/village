@@ -10,10 +10,10 @@ class CameraAreaBase:
     The 4 BOX areas (AREA1_BOX..AREA4_BOX) are rectangles by default, edited
     from the GUI. Subclass this to replace the *shape* of one of them with a
     union of polygons and/or circles defined in code (e.g. an L-shaped
-    region), while its status (ALLOWED/NOT_ALLOWED/TRIGGER/OFF) and its
-    threshold keep working exactly as before and stay editable from the GUI
-    — only the position controls for that area are hidden, since the shape
-    is no longer a plain rectangle.
+    region), while its status (ALLOWED/NOT_ALLOWED/TRIGGER/OFF) keeps working
+    exactly as before and stays editable from the GUI — only the position
+    controls for that area are hidden, since the shape is no longer a plain
+    rectangle. Only the pixels inside the shape count for its detection.
     Subclass in the project code directory.
     """
 

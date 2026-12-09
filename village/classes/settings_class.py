@@ -204,7 +204,33 @@ class Settings:
 
     # Keys of settings that no longer exist: removed from storage on startup so
     # systems upgraded from an older version don't keep an orphan value.
-    _obsolete_keys = frozenset({"GITHUB_REPOSITORY_EXAMPLES"})
+    _obsolete_keys = frozenset(
+        {
+            "GITHUB_REPOSITORY_EXAMPLES",
+            # the cameras use the automatic exposure (Otsu detection)
+            "EXPOSURE_DAY_CORRIDOR",
+            "EXPOSURE_NIGHT_CORRIDOR",
+            "EXPOSURE_BOX",
+        }
+    )
+
+    # List settings that lost their last values: trimmed on startup. The
+    # areas used to carry their detection thresholds after the 4 coordinates
+    # (day and night for the corridor); the Otsu detection needs none.
+    _trimmed_lists = dict.fromkeys(
+        (
+            "AREA1_CORRIDOR",
+            "AREA2_CORRIDOR",
+            "AREA3_CORRIDOR",
+            "AREA4_CORRIDOR",
+            "AREA_EXTRA_CORRIDOR",
+            "AREA1_BOX",
+            "AREA2_BOX",
+            "AREA3_BOX",
+            "AREA4_BOX",
+        ),
+        4,
+    )
 
     # Values that no longer exist, replaced on startup by the current one. Older
     # versions had ARDUINO and RASPBERRY as behavior controllers; both are OTHER
@@ -228,6 +254,10 @@ class Settings:
             value = self.saved_settings.value(key)
             if value is not None and str(value) in replacements:
                 self.saved_settings.setValue(key, replacements[str(value)])
+        for key, length in self._trimmed_lists.items():
+            value = self.saved_settings.value(key)
+            if isinstance(value, list) and len(value) > length:
+                self.saved_settings.setValue(key, value[:length])
 
     def check_settings(self) -> None:
         """Ensure all required settings exist in storage.

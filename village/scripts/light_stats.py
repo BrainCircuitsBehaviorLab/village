@@ -184,3 +184,28 @@ def area_stats(roi: np.ndarray) -> AreaStats:
         median_ratio=dark.median / max(bright.median, 1.0),
     )
     return stats
+
+
+def otsu_split(hist: np.ndarray) -> tuple[int | None, float, float, float]:
+    """What the camera detection needs from an area, from its histogram:
+    Otsu's threshold (None if all the pixels have the same grey level), the
+    median of the dark group / the median of the bright group (1.0 if there
+    is nothing to split), and the medians of the dark and the bright group
+    (both the median of the area if there is nothing to split)."""
+    otsu = otsu_threshold(hist)
+    if otsu is None:
+        median = float(percentile(hist, 50))
+        return None, 1.0, median, median
+    threshold = otsu[0]
+    dark = hist.copy()
+    dark[threshold + 1 :] = 0
+    bright = hist.copy()
+    bright[: threshold + 1] = 0
+    dark_median = percentile(dark, 50)
+    bright_median = percentile(bright, 50)
+    return (
+        threshold,
+        dark_median / max(bright_median, 1),
+        float(dark_median),
+        float(bright_median),
+    )

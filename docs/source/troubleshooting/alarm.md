@@ -21,7 +21,7 @@ Every hour, the system runs an automated background diagnostic.
 
 *   **Temperature Monitoring:** The system checks the current room temperature against safety thresholds (19 to 27 °C by default).
 *   **Activity Detection:** The system flags if no animal has been detected by the RFID readers or if no behavioral sessions have been initiated for a specified number of consecutive hours (6 hours by default).
-*   **Corridor Occupation:** The system checks whether any corridor area has been occupied for more than 90% of the last hour, which may indicate an animal sleeping in that area, debris in the corridor, or a false detection from a badly tuned threshold. Whatever the cause, an area that is always occupied stops the animals from entering and leaving the operant box normally.
+*   **Corridor Occupation:** The system checks whether any corridor area has been occupied for more than 90% of the last hour, which may indicate an animal sleeping in that area, debris in the corridor, or a false detection (for example a dark stain or shadow in an area). Whatever the cause, an area that is always occupied stops the animals from entering and leaving the operant box normally.
 
 ```{admonition} Troubleshooting Context
 :class: note
@@ -69,7 +69,7 @@ The system is designed to cover all potential scenarios, resulting in an extensi
 Some of the most important alarms keep repeating in Telegram, at the frequency set in `TELEGRAM_REPEAT_MINUTES` (`SETTINGS` → `TELEGRAM SETTINGS`, 60 minutes by default), until they are acknowledged — either with the "✅ Acknowledge" button on the Telegram message or with the `ALARM` button in the GUI toolbar.
 
 When an alarm is received, it is important to always check the events log to determine which error occurred. If the error originates from the code, inspect the traceback to understand what happened.
-When it is not clear what sequence of events produced the alarm, review the video recordings to identify the root cause (e.g., lighting, thresholds, dirt, hardware issues).
+When it is not clear what sequence of events produced the alarm, review the video recordings to identify the root cause (e.g., lighting, dirt, hardware issues).
 
 To view the details of an error (including the traceback when available):
 1. Open the `DATA` screen → `EVENTS`.
@@ -118,7 +118,7 @@ happened in the same hour.
 
 * - Wrong RFID detection…
   - This alarm has two possible causes: (1) a different subject was detected in the corridor while the main subject was performing the task, or (2) the correct subject was detected in the corridor even though door 2 was already closed and the subject should not be there. After this error occurs, the system disables the RFID reader to prevent additional animals from entering.
-  - Review the previous videos to determine the cause (e.g., door malfunction, lighting issues, inaccurate camera thresholding).
+  - Review the previous videos to determine the cause (e.g., door malfunction, lighting issues, a false camera detection).
 
 * - Maximum time reached and areas 2, 3 or 4 were never empty.
   - After a subject enters the operant box, door 2 should close once areas 2, 3 and 4 of the corridor stay empty for `DETECTION_DURATION` (0.5 s by default). If the maximum task duration is reached and these areas were never cleared, the alarm is triggered. After this error occurs, the system disables the RFID reader to prevent additional animals from entering.
@@ -143,15 +143,15 @@ happened in the same hour.
 
 * - Detection in area4 when it should be empty: …
   - When the operant box is empty and a subject is detected by the RFID reader, pixels are also detected in Area 4, which should be empty.
-  - Check corridor illumination and remove any dirt or objects that may cause false detection. If an animal is actually present in Area 4 when it should not be, review the previous videos to determine the cause (e.g., door malfunction, lighting issues, inaccurate camera thresholding).
+  - Check corridor illumination and remove any dirt or objects that may cause false detection. If an animal is actually present in Area 4 when it should not be, review the previous videos to determine the cause (e.g., door malfunction, lighting issues, a false camera detection).
 
 * - 2 subjects in box. Area: …
   - The pixel count suggests that more than one animal has entered the operant box.
-  - Connect remotely to verify whether this is a true event or a false alarm. If two animals are indeed inside the box, carefully open and close door 2 and door 1 to allow them to exit safely. Stop the task (this will automatically disable the RFID reader), and once everything is back to normal, ensure that door 2 is closed and door 1 is open, then reactivate the RFID reader. If this was a false alarm, check illumination, cleanliness, and pixel-detection thresholds to prevent future false detections.
+  - Connect remotely to verify whether this is a true event or a false alarm. If two animals are indeed inside the box, carefully open and close door 2 and door 1 to allow them to exit safely. Stop the task (this will automatically disable the RFID reader), and once everything is back to normal, ensure that door 2 is closed and door 1 is open, then reactivate the RFID reader. If this was a false alarm, check illumination, cleanliness, and the detection ratio of the areas to prevent future false detections.
 
 * - 1 subject in prohibited area. Area: …
   - Pixels are detected in a region where no animal should be present.
-  - Connect remotely to confirm whether the detection is real or a false alarm. If the alarm was false, inspect illumination, cleanliness, and pixel-detection thresholds to reduce the likelihood of recurring false positives.
+  - Connect remotely to confirm whether the detection is real or a false alarm. If the alarm was false, inspect illumination, cleanliness, and the detection ratio of the areas to reduce the likelihood of recurring false positives.
 
 * - Invalid data in subjects.csv
   - An error occurred while reading subjects.csv. The file may contain malformed rows, inconsistent numbers of columns, or unintended spaces or line breaks.
@@ -167,7 +167,7 @@ happened in the same hour.
 
 * - No sessions in the last … hours
   - No session has been performed within the last X hours (X set by `NO_SESSION_HOURS`).
-  - Verify corridor access and correct RFID operation. Ensure the cameras are not falsely detecting pixels when the corridor is empty (check illumination and threshold configuration).
+  - Verify corridor access and correct RFID operation. Ensure the cameras are not falsely detecting pixels when the corridor is empty (check illumination and the ratio of each area).
 
 * - Low disk space (less than 10GB)
   - The disk is nearly full. This 10GB threshold is not configurable.
@@ -243,11 +243,11 @@ happened in the same hour.
 
 * - … occupied more than 90% of the last hour
   - One or more corridor areas were continuously occupied for more than 90% of the last hour. This may indicate an animal is sleeping in the corridor, or that a false detection is occurring due to lighting or dirt. This check can be enabled or disabled in the settings using `CORRIDOR_OCCUPATION_ALARM`.
-  - Review the corridor video for the last hour to determine whether a real animal is present or whether the detection is a false positive. If an animal is stuck, verify that door 1 and door 2 are operating correctly and that the animal can move freely. If it is a false positive, check corridor illumination, clean the floor, and adjust the detection thresholds.
+  - Review the corridor video for the last hour to determine whether a real animal is present or whether the detection is a false positive. If an animal is stuck, verify that door 1 and door 2 are operating correctly and that the animal can move freely. If it is a false positive, check corridor illumination, clean the floor, and check the ratio of the area (see [The Detection Ratio](../system_operation/detection.md#the-detection-ratio)).
 
 * - Communication between homecages has been closed for more than … hours
   - The extra corridor area (`CORRIDOR_AREA_EXTRA`), which checks the passage between the two homecages, was occupied more than 90% of the last `AREA_EXTRA_HOURS` hours: the passage may be blocked.
-  - Check the passage between the homecages and the corridor video. If it is a false detection, check the illumination and the threshold of the extra area.
+  - Check the passage between the homecages and the corridor video. If it is a false detection, check the illumination and the ratio of the extra area.
 
 * - Low temperature: … / High temperature: …
   - Temperature has risen above `MAXIMUM_TEMPERATURE` or fallen below `MINIMUM_TEMPERATURE`.

@@ -22,7 +22,7 @@ Several control tabs are available at the center of the screen. Which ones are s
 Provides manual control of the corridor hardware (RFID reader, doors, weighing scale and temperature sensor), and is where the corridor elements are set up.
 
 *   **`RFID Reader`:** When it is toggled **OFF**, animal identification is disabled, and no subjects will be permitted to enter the operant box.
-*   **`Corridor Cycle`:** Lighting and camera exposure/thresholds are driven together by this control, which can be set to `DAY`, `NIGHT`, or `AUTO`. `DAY` turns the visible light **ON** and the IR light **OFF**, and applies the daytime camera exposure/threshold settings. `NIGHT` does the opposite: visible light **OFF**, IR light **ON**, and the nighttime camera exposure/threshold settings. `AUTO` switches automatically between `DAY` and `NIGHT` according to the actual time of day; the daytime/nighttime schedule can be customized under `SETTINGS` → `CORRIDOR SETTINGS`.
+*   **`Corridor Cycle`:** Sets the corridor lighting: `DAY`, `NIGHT`, or `AUTO`. `DAY` turns the visible light **ON** and the IR light **OFF**. `NIGHT` does the opposite: visible light **OFF**, IR light **ON**. The detection needs no day/night settings (see [Animal Detection & Tracking](detection.md)). `AUTO` switches automatically between `DAY` and `NIGHT` according to the actual time of day; the daytime/nighttime schedule can be customized under `SETTINGS` → `CORRIDOR SETTINGS`.
 
 ##### Door motors
 

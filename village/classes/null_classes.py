@@ -315,6 +315,12 @@ class NullCamera:
     y_position: int = -1
     trigger_event = threading.Event()
     items_to_draw: dict[str, Any]
+    ratios: list[float] = []
+    blind_areas: list[bool] = []
+    blind_text: str = "too dark"
+    exposure_us: int = 0
+    analogue_gain: float = 0.0
+    lens_position: float | None = None
 
     def start_camera(self) -> None:
         """Starts the camera."""

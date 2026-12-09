@@ -27,13 +27,13 @@ Many gating or tracking failures are not caused by software bugs, but by physica
 
 #### Symptom: Double Entries or Wrong RFID detections
 If you notice that two animals are entering the operant box simultaneously, or that a gate closes while an animal is still in the corridor, the cause is usually **optical reflections**.
-* **The Cause:** The computer vision algorithm relies on a clean binarized pixel count. If there are glare reflections on the clear acrylic corridor ceiling, the camera can become "blind" to those reflection zones. For example, if a second animal is standing directly under a heavy glare reflection, its pixels will not be counted. The system will assume the corridor is empty and mistakenly open the gate for an RFID-tagged animal, leading to double entries or wrong RFID detections.
-* **The Solution:** Adjust the physical positioning or angles of your external room lights. Ensure the corridor is shielded from direct overhead glare. While the camera automatically adjusts its exposure between day (`VISIBLE`) and night (`IR`) modes to keep images consistent, it cannot filter out localized mirror-like reflections on plastic surfaces.
+* **The Cause:** The computer vision algorithm relies on a clean count of the animal's pixels. If there are glare reflections on the clear acrylic corridor ceiling, the camera can become "blind" to those reflection zones. For example, if a second animal is standing directly under a heavy glare reflection, its pixels will not be counted. The system will assume the corridor is empty and mistakenly open the gate for an RFID-tagged animal, leading to double entries or wrong RFID detections.
+* **The Solution:** Adjust the physical positioning or angles of your external room lights. Ensure the corridor is shielded from direct overhead glare. While the detection adapts to the light by itself, day (`VISIBLE`) and night (`IR`), it cannot see through localized mirror-like reflections on plastic surfaces.
 
 #### Symptom: Broken Video-Tracking inside the Operant Box
 If the advanced center-of-mass tracking (`findContours`) is dropping or jumping erratically inside the behavioral arena, inspect the box illumination profile.
 * **The Cause:** The operant box tracking requires highly uniform illumination (either visible or IR, depending on your paradigm).
-* **The Solution:** Ensure the LED strips inside the box are clean and fully functional. **Never open the operant box door while a behavioral session is actively running**, as the sudden influx of external room light will completely disrupt the binarization thresholds and crash the real-time tracking loop.
+* **The Solution:** Ensure the LED strips inside the box are clean and fully functional. **Never open the operant box door while a behavioral session is actively running**, as the sudden influx of external room light will light the box unevenly and disrupt the real-time tracking.
 
 ---
 
@@ -105,7 +105,10 @@ the events log. Check, in this order:
 5. **The corridor looks right to the camera.** "Detection in area1: …", "Detection in
    area2: …" or "Large detection in area3: …" mean that, for the camera, there is
    something else in the corridor or two animals in area 3. Check the lighting, dirt and
-   the thresholds (see [Animal Detection & Tracking](../system_operation/detection.md)).
+   the ratio of each area (see [Animal Detection & Tracking](../system_operation/detection.md)).
+   "Corridor too dark to detect in area…" means there is not enough light in the corridor
+   (or the camera is still adapting to a change of the lights); with white animals,
+   "Corridor too bright to detect in area…" means the image is saturating.
 6. **Only one tag was read.** "Multiple tags detected in the last seconds" means another
    animal was detected less than `TIME_BETWEEN_DETECTIONS` seconds before.
 

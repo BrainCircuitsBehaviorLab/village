@@ -13,7 +13,6 @@ Create a Python file inside your `project/code` folder with a class that inherit
 The built-in calibrations are included in the Village codebase under `village/calibration/`:
 
 - `sound_calibration.py` and `water_calibration.py` (panels that run a task while measuring)
-- `corridor_threshold_calibration.py` (a panel without a task, that edits settings live)
 - `camera_calibration.py`
 - `optogrid_calibration.py`
 
@@ -26,8 +25,7 @@ tasks call.
 The `name` given to `create_data_collection` is also the name of the
 attribute in `self.calibrations` (`self.calibrations.led_calibration`), and it
 must not be the name of a built-in calibration (`water_calibration`,
-`sound_calibration`, `camera_calibration`, `corridor_threshold_calibration`,
-`optogrid_calibration`).
+`sound_calibration`, `camera_calibration`, `optogrid_calibration`).
 
 ---
 

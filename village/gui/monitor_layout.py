@@ -277,7 +277,7 @@ class LabelButtons:
 
         Args:
             name (str): The name of the setting.
-            direction (str): The specific attribute (e.g., 'left', 'top', 'threshold').
+            direction (str): The specific attribute (e.g., 'left', 'top', 'ratio').
             row (int): The row position in the layout.
             column (int): The column position in the layout.
             width (int): The width of the label.
@@ -295,64 +295,44 @@ class LabelButtons:
             "top": 1,
             "right": 2,
             "bottom": 3,
-            "threshold": 4,
-            "thr_day": 4,
-            "thr_night": 5,
             "empty_limit": 0,
             "subject_limit": 1,
             "lens_position": -1,
             "sharpness": -1,
-            "exposure_day": -1,
-            "exposure_night": -1,
-            "exposure": -1,
+            "ratio": -1,
         }
         self.mapping_dict_max = {
             "left": width_res,
             "top": height_res,
             "right": width_res,
             "bottom": height_res,
-            "threshold": 255,
-            "thr_day": 255,
-            "thr_night": 255,
             "empty_limit": 1000000,
             "subject_limit": 1000000,
             "lens_position": 10,
             "sharpness": 16,
-            "exposure_day": 2,
-            "exposure_night": 2,
-            "exposure": 2,
+            "ratio": 1,
         }
         self.mapping_dict_increase = {
             "left": "\u2192",
             "top": "\u2193",
             "right": "\u2192",
             "bottom": "\u2193",
-            "threshold": "\u2191",
-            "thr_day": "\u2191",
-            "thr_night": "\u2191",
             "empty_limit": "\u2191",
             "subject_limit": "\u2191",
             "lens_position": "\u2191",
             "sharpness": "\u2191",
-            "exposure_day": "\u2191",
-            "exposure_night": "\u2191",
-            "exposure": "\u2191",
+            "ratio": "\u2191",
         }
         self.mapping_dict_decrease = {
             "left": "\u2190",
             "top": "\u2191",
             "right": "\u2190",
             "bottom": "\u2191",
-            "threshold": "\u2193",
-            "thr_day": "\u2193",
-            "thr_night": "\u2193",
             "empty_limit": "\u2193",
             "subject_limit": "\u2193",
             "lens_position": "\u2193",
             "sharpness": "\u2193",
-            "exposure_day": "\u2193",
-            "exposure_night": "\u2193",
-            "exposure": "\u2193",
+            "ratio": "\u2193",
         }
 
         self.index: int = self.mapping_dict_index[direction]
@@ -437,16 +417,12 @@ class LabelButtons:
                 "top",
                 "right",
                 "bottom",
-                "threshold",
-                "thr_day",
-                "thr_night",
                 "empty_limit",
                 "subject_limit",
-                "exposure_day",
-                "exposure_night",
-                "exposure",
             ]:
                 self.label_value += 1
+            elif self.direction == "ratio":
+                self.label_value = round(self.label_value + 0.01, 2)
             else:
                 self.label_value += 0.1
                 self.label_value = round(self.label_value, 1)
@@ -470,16 +446,12 @@ class LabelButtons:
                 "top",
                 "right",
                 "bottom",
-                "threshold",
-                "thr_day",
-                "thr_night",
                 "empty_limit",
                 "subject_limit",
-                "exposure_day",
-                "exposure_night",
-                "exposure",
             ]:
                 self.label_value -= 1
+            elif self.direction == "ratio":
+                self.label_value = round(self.label_value - 0.01, 2)
             else:
                 self.label_value -= 0.1
                 self.label_value = round(self.label_value, 1)
@@ -505,11 +477,10 @@ class LabelButtons:
         if self.name in [
             "LENS_POSITION_BOX",
             "SHARPNESS_BOX",
-            "EXPOSURE_BOX",
+            "DETECTION_RATIO_BOX",
             "LENS_POSITION_CORRIDOR",
             "SHARPNESS_CORRIDOR",
-            "EXPOSURE_DAY_CORRIDOR",
-            "EXPOSURE_NIGHT_CORRIDOR",
+            "DETECTION_RATIO_CORRIDOR",
         ]:
             settings.set(self.name, self.label_value)
         else:
@@ -773,13 +744,13 @@ class CorridorLayout(Layout):
             "Activation of the RFID reader: ON, OFF",
         )
 
-        self.thresholds_label: Label = self.create_and_add_label(
+        self.cycle_label: Label = self.create_and_add_label(
             "Corridor\nCycle: ", 1, 23, 9, 2, "black"
         )
         key = "CORRIDOR_CYCLE_MODE"
         possible_values = CycleDay.values()
         index = CycleDay.get_index_from_value(settings.get("CORRIDOR_CYCLE_MODE"))
-        self.thresholds_button = self.create_and_add_toggle_button(
+        self.cycle_button = self.create_and_add_toggle_button(
             key,
             1,
             31,
@@ -788,8 +759,7 @@ class CorridorLayout(Layout):
             possible_values,
             index,
             self.toggle_corridor_cycle_button,
-            "Corridor cycle mode (thresholds, exposure and lights): "
-            "AUTO (day/night), DAY, NIGHT",
+            "Corridor cycle mode (visible or IR lights): AUTO (day/night), DAY, NIGHT",
         )
 
         self.calibrate_scale: PushButton = self.create_and_add_button(
@@ -896,7 +866,7 @@ class CorridorLayout(Layout):
         self.window.layout.update_status_label_buttons()
 
     def toggle_corridor_cycle_button(self, value: str, key: str) -> None:
-        """Sets the corridor day/night mode for thresholds, exposure and lights."""
+        """Sets the corridor day/night mode for the lights."""
         settings.set(key, value)
         cam_corridor.change = True
         manager.check_corridor_lights()
@@ -1616,6 +1586,52 @@ class FunctionsLayout(Layout):
             )
 
 
+RATIO_DESCRIPTION = (
+    "Live ratio of the detection of the area: median of the dark pixels / median "
+    "of the bright pixels (Otsu's split). Below DETECTION_RATIO the dark group "
+    "is an animal (\u2190 ANIMAL). Too dark (black animals) or too bright "
+    "(white animals): the floor is too close to the color of the animal to "
+    "detect anything."
+)
+CAMERA_REPORT_DESCRIPTION = (
+    "What the camera reports for the last frame. The exposure is automatic."
+)
+
+
+def ratio_text(ratio: float, blind: bool, blind_text: str) -> str:
+    """Text of the live ratio of an area."""
+    if blind:
+        return blind_text
+    if ratio != ratio:  # nan: the area is OFF
+        return ""
+    return f"ratio {ratio:.2f}"
+
+
+def update_ratio_labels(labels: list[Label], cam: Any) -> None:
+    """Shows the live ratio of each area of a camera, marking the areas where
+    an animal is detected."""
+    limit = getattr(cam, "detection_ratio", 0.0)
+    for i, label in enumerate(labels):
+        if i >= len(cam.ratios):
+            label.setText("")
+            continue
+        text = ratio_text(cam.ratios[i], cam.blind_areas[i], cam.blind_text)
+        if text.startswith("ratio") and cam.ratios[i] < limit:
+            text += " \u2190 ANIMAL"
+        label.setText(text)
+
+
+def camera_report(cam: Any) -> str:
+    """What a camera reports: exposure, gain and lens position."""
+    lines = [
+        f"exposure  {cam.exposure_us / 1000:.1f} ms",
+        f"gain      {cam.analogue_gain:.2f}",
+    ]
+    if cam.lens_position is not None:
+        lines.append(f"lens      {cam.lens_position:.2f}")
+    return "\n".join(lines)
+
+
 class DetectionLayout(Layout):
     """Layout for configuring corridor settings."""
 
@@ -1639,19 +1655,14 @@ class DetectionLayout(Layout):
         self.lbs: list[LabelButtons] = []
         # box area index (1-4) -> its "defined with code" label
         self.custom_area_code_labels: dict[int, Label] = {}
-        # is_day last applied; None forces the first apply
-        self._dim_is_day: bool | None = None
+        # live ratio of the Otsu detection of each area (index 0-3)
+        self.corridor_ratio_labels: list[Label] = []
+        self.box_ratio_labels: list[Label] = []
+        # what each camera reports (exposure, gain, lens position)
+        self.corridor_camera_label: Label | None = None
+        self.box_camera_label: Label | None = None
 
         if manager.use_of_corridor:
-            # Ensure corridor areas carry a night threshold (index 5); older
-            # saved settings only have 5 elements. Defaults to the day value.
-            for i in range(1, 5):
-                key = "AREA" + str(i) + "_CORRIDOR"
-                v = list(settings.get(key))
-                if len(v) == 5:
-                    v.append(v[4])
-                    settings.set(key, v)
-
             self.draw_area_buttons_corridor(
                 "AREA1_CORRIDOR", 2, 2, self.color_area1_str
             )
@@ -1774,17 +1785,14 @@ class DetectionLayout(Layout):
         return
 
     def update_gui(self) -> None:
-        """Dims the controls that are inactive.
+        """Hides the controls that are inactive and shows the live values.
 
         Box areas whose USAGE is OFF have all their controls (labels and
         buttons) hidden. An area overridden by a CustomAreaBase (its shape is
-        defined in code, see manager.custom_areas) hides only its position
+        defined in code, see manager.custom_areas) hides its position
         controls (left/right/top/bottom) and shows a "defined with code"
-        label instead — its threshold stays editable, since that part of the
-        area is still GUI-driven. For the corridor, the day/night controls
-        that are not the effective ones are greyed. The effective day/night
-        follows CORRIDOR_CYCLE_MODE: DAY/NIGHT force it, AUTO follows the
-        cycle.
+        label instead. Every area shows the live ratio of its Otsu detection,
+        and each camera what it reports (exposure, gain, lens position).
         """
         # box areas: hide every control of an area whose USAGE is OFF, or
         # just the position controls of an area overridden by code
@@ -1794,29 +1802,19 @@ class DetectionLayout(Layout):
                 usage_key = lb.name.replace("AREA", "USAGE")
                 active = settings.get(usage_key) != AreaActive.OFF
                 overridden = area_index in manager.custom_areas
-                if lb.direction == "threshold":
-                    lb.set_visible(active)
-                else:
-                    lb.set_visible(active and not overridden)
+                lb.set_visible(active and not overridden)
 
         for area_index, label in self.custom_area_code_labels.items():
             usage_key = "USAGE" + str(area_index) + "_BOX"
             active = settings.get(usage_key) != AreaActive.OFF
             label.setVisible(active and area_index in manager.custom_areas)
 
-        # corridor day/night: re-apply only when the effective day/night changes
-        is_day = manager.corridor_cycle_is_day
-        if is_day == self._dim_is_day:
-            return
-        self._dim_is_day = is_day
-        for lb in self.lbs:
-            direction = lb.direction
-            if direction in ("thr_night", "exposure_night"):
-                lb.set_dimmed(is_day)  # night controls: dim when effectively day
-            elif direction == "exposure_day":
-                lb.set_dimmed(not is_day)  # day control: dim when effectively night
-            elif direction == "thr_day" and "CORRIDOR" in lb.name:
-                lb.set_dimmed(not is_day)  # corridor day threshold: dim at night
+        update_ratio_labels(self.corridor_ratio_labels, cam_corridor)
+        update_ratio_labels(self.box_ratio_labels, cam_box)
+        if self.corridor_camera_label is not None:
+            self.corridor_camera_label.setText(camera_report(cam_corridor))
+        if self.box_camera_label is not None:
+            self.box_camera_label.setText(camera_report(cam_box))
 
     def draw_mice_buttons(self, name: str, row: int, column: int) -> None:
         """Draws detection limit buttons.
@@ -1845,17 +1843,15 @@ class DetectionLayout(Layout):
         """
         self.label1: Label = self.create_and_add_label(name, row, column, 16, 2, color)
         row += 2
-        for direction in (
-            "left",
-            "right",
-            "top",
-            "bottom",
-            "thr_day",
-            "thr_night",
-        ):
+        for direction in ("left", "right", "top", "bottom"):
             lb = LabelButtons(name, direction, row, column, 8, color, self)
             self.lbs.append(lb)
             row += 2
+        self.corridor_ratio_labels.append(
+            self.create_and_add_label(
+                "", row, column, 16, 2, color, description=RATIO_DESCRIPTION
+            )
+        )
 
     def draw_area_buttons_box(
         self, name: str, row: int, column: int, color: str
@@ -1873,13 +1869,7 @@ class DetectionLayout(Layout):
         self.label2: Label = self.create_and_add_label(name, row, column, 16, 2, color)
         row += 4
         position_row = row
-        for direction in (
-            "left",
-            "right",
-            "top",
-            "bottom",
-            "threshold",
-        ):
+        for direction in ("left", "right", "top", "bottom"):
             lb = LabelButtons(
                 name,
                 direction,
@@ -1893,6 +1883,11 @@ class DetectionLayout(Layout):
             )
             self.lbs.append(lb)
             row += 2
+        self.box_ratio_labels.append(
+            self.create_and_add_label(
+                "", row, column, 16, 2, color, description=RATIO_DESCRIPTION
+            )
+        )
 
         # Shown instead of the position controls (left/right/top/bottom)
         # when this area is overridden by a project CustomAreaBase: its
@@ -1949,29 +1944,19 @@ class DetectionLayout(Layout):
             self.lbs.append(lb)
             row += 2
             lb = LabelButtons(
-                "EXPOSURE_DAY_CORRIDOR",
-                "exposure_day",
+                "DETECTION_RATIO_CORRIDOR",
+                "ratio",
                 row,
                 column,
-                width + 2,
+                width,
                 color,
                 self,
-                width2=2,
             )
             self.lbs.append(lb)
             row += 2
-            lb = LabelButtons(
-                "EXPOSURE_NIGHT_CORRIDOR",
-                "exposure_night",
-                row,
-                column,
-                width + 2,
-                color,
-                self,
-                width2=2,
+            self.corridor_camera_label = self.create_and_add_label(
+                "", row, column, 20, 6, color, description=CAMERA_REPORT_DESCRIPTION
             )
-            self.lbs.append(lb)
-            row += 2
 
         row = 2
         column = 102
@@ -2007,8 +1992,8 @@ class DetectionLayout(Layout):
         row += 2
 
         lb = LabelButtons(
-            "EXPOSURE_BOX",
-            "exposure",
+            "DETECTION_RATIO_BOX",
+            "ratio",
             row,
             column,
             width,
@@ -2017,6 +2002,9 @@ class DetectionLayout(Layout):
         )
         self.lbs.append(lb)
         row += 2
+        self.box_camera_label = self.create_and_add_label(
+            "", row, column, 20, 6, color, description=CAMERA_REPORT_DESCRIPTION
+        )
 
     def _camera_changed(self, box: bool = True, corridor: bool = False) -> None:
         if box:
@@ -2094,7 +2082,7 @@ class ExtraLayout(Layout):
     Unlike the regular DETECTION SETTINGS tab, only "empty limit" is shown
     (no "subject limit" -- this area only cares about blocked/not blocked,
     not how many subjects), alongside the same VIEW_DETECTION_CORRIDOR
-    toggle and the AREA_EXTRA_CORRIDOR position/threshold controls.
+    toggle, the AREA_EXTRA_CORRIDOR position controls and its live ratio.
     """
 
     def __init__(self, window: GuiWindow, rows: int, columns: int) -> None:
@@ -2134,7 +2122,7 @@ class ExtraLayout(Layout):
             "AREA_EXTRA_CORRIDOR", row, column, 22, 2, self.color_area_extra_str
         )
         row += 2
-        for direction in ("left", "right", "top", "bottom", "thr_day", "thr_night"):
+        for direction in ("left", "right", "top", "bottom"):
             lb = LabelButtons(
                 "AREA_EXTRA_CORRIDOR",
                 direction,
@@ -2146,20 +2134,30 @@ class ExtraLayout(Layout):
             )
             self.lbs.append(lb)
             row += 2
+        self.ratio_label = self.create_and_add_label(
+            "",
+            row,
+            column,
+            16,
+            2,
+            self.color_area_extra_str,
+            description=RATIO_DESCRIPTION,
+        )
 
     def close(self) -> None:
         """Closes the layout (no-op)."""
         return
 
     def update_gui(self) -> None:
-        """Dims whichever of thr_day/thr_night isn't the effective one,
-        mirroring DetectionLayout's corridor day/night dimming."""
-        is_day = manager.corridor_cycle_is_day
-        for lb in self.lbs:
-            if lb.direction == "thr_night":
-                lb.set_dimmed(is_day)
-            elif lb.direction == "thr_day":
-                lb.set_dimmed(not is_day)
+        """Shows the live ratio of the Otsu detection of the area."""
+        ratios = cam_corridor.ratios
+        blind_areas = cam_corridor.blind_areas
+        if len(ratios) > 4:
+            self.ratio_label.setText(
+                ratio_text(ratios[4], blind_areas[4], cam_corridor.blind_text)
+            )
+        else:
+            self.ratio_label.setText("")
 
     def toggle_corridor(self, value: str, key: str) -> None:
         """Toggles corridor detection view (same setting/effect as the one

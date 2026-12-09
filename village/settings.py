@@ -387,9 +387,10 @@ operant box within a specified number of hours.""",
         Active,
         """Checked hourly. This alarm is triggered if any corridor area is occupied
 more than 90% of the time during the last hour, which may indicate an animal sleeping
-in that area, debris in the corridor, or a false detection from a badly tuned
-threshold. Whatever the cause, an area that is always occupied stops the animals from
-entering and leaving the operant box normally.""",
+in that area, debris in the corridor, or a false detection (for example a dark
+stain or shadow in an area, see DETECTION_RATIO_CORRIDOR). Whatever the cause, an
+area that is always occupied stops the animals from entering and leaving the operant
+box normally.""",
     ),
 ]
 
@@ -821,44 +822,39 @@ a different version, please update it by following the instructions at sanworks.
 camera_settings = [
     Setting(
         "AREA1_CORRIDOR",
-        [100, 300, 200, 350, 100, 100],
+        [100, 300, 200, 350],
         list[int],
         """The first area of the corridor, located between the homecage and the first
-door. Values include left, top, right, and bottom coordinates, along with the
-day and night detection thresholds.""",
+door. Values include left, top, right, and bottom coordinates.""",
     ),
     Setting(
         "AREA2_CORRIDOR",
-        [200, 300, 300, 350, 100, 100],
+        [200, 300, 300, 350],
         list[int],
         """The second area of the corridor, located between the first door and the
-area3. Values include left, top, right, and bottom coordinates, along with the
-day and night detection thresholds.""",
+area3. Values include left, top, right, and bottom coordinates.""",
     ),
     Setting(
         "AREA3_CORRIDOR",
-        [300, 300, 400, 350, 100, 100],
+        [300, 300, 400, 350],
         list[int],
         """The third area of the corridor, located between the area2 and the second
-door. Values include left, top, right, and bottom coordinates, along with the
-day and night detection thresholds.""",
+door. Values include left, top, right, and bottom coordinates.""",
     ),
     Setting(
         "AREA4_CORRIDOR",
-        [400, 300, 500, 350, 100, 100],
+        [400, 300, 500, 350],
         list[int],
         """The fourth area of the corridor, located between the second door and the
-operant box. Values include left, top, right, and bottom coordinates, along with the
-day and night detection thresholds.""",
+operant box. Values include left, top, right, and bottom coordinates.""",
     ),
     Setting(
         "AREA_EXTRA_CORRIDOR",
-        [150, 300, 250, 350, 100, 100],
+        [150, 300, 250, 350],
         list[int],
         """A 5th, special corridor area used to check that the passage between the
 two homecages is not blocked. Only used when CORRIDOR_AREA_EXTRA (Advanced Settings)
-is ON. Values include left, top, right, and bottom coordinates, along with the day
-and night detection thresholds.""",
+is ON. Values include left, top, right, and bottom coordinates.""",
     ),
     Setting(
         "DETECTION_OF_MOUSE_AREA_EXTRA",
@@ -870,10 +866,10 @@ empty_limit, it is considered empty (the passage is open). The second value
     ),
     Setting(
         "AREA1_BOX",
-        [200, 100, 300, 200, 100],
+        [200, 100, 300, 200],
         list[int],
         """The first area of the box. Values include left, top, right, and bottom
-coordinates, along with the detection threshold.""",
+coordinates.""",
     ),
     Setting(
         "USAGE1_BOX",
@@ -884,10 +880,10 @@ is deactivated.""",
     ),
     Setting(
         "AREA2_BOX",
-        [350, 100, 450, 200, 100],
+        [350, 100, 450, 200],
         list[int],
-        """The secpnd area of the box. Values include left, top, right, and bottom
-coordinates, along with the detection threshold.""",
+        """The second area of the box. Values include left, top, right, and bottom
+coordinates.""",
     ),
     Setting(
         "USAGE2_BOX",
@@ -898,10 +894,10 @@ is deactivated.""",
     ),
     Setting(
         "AREA3_BOX",
-        [200, 250, 300, 350, 100],
+        [200, 250, 300, 350],
         list[int],
         """The third area of the box. Values include left, top, right, and bottom
-coordinates, along with the detection threshold.""",
+coordinates.""",
     ),
     Setting(
         "USAGE3_BOX",
@@ -912,10 +908,10 @@ is deactivated.""",
     ),
     Setting(
         "AREA4_BOX",
-        [350, 250, 450, 350, 100],
+        [350, 250, 450, 350],
         list[int],
         """The fourth area of the box. Values include left, top, right, and bottom
-coordinates, along with the detection threshold.""",
+coordinates.""",
     ),
     Setting(
         "USAGE4_BOX",
@@ -941,6 +937,26 @@ count exceeds subject_limit, the area is considered to contain multiple subjects
 empty_limit, the area is considered empty. If the detected pixel count is between
 empty_limit and subject_limit, the area is considered to contain one subject. If the
 count exceeds subject_limit, the area is considered to contain multiple subjects.""",
+    ),
+    Setting(
+        "DETECTION_RATIO_CORRIDOR",
+        0.75,
+        float,
+        """Each corridor area is split in two groups of pixels, dark and bright
+(Otsu's method). The darker group (the brighter one for white mice) is an animal
+only if the median of the dark group / the median of the bright group is below
+this ratio; otherwise the whole area is background. An empty area gives a ratio
+near 1, a mouse a much lower one, whatever the light.""",
+    ),
+    Setting(
+        "DETECTION_RATIO_BOX",
+        0.75,
+        float,
+        """Each box area is split in two groups of pixels, dark and bright
+(Otsu's method). The darker group (the brighter one for white mice) is an animal
+only if the median of the dark group / the median of the bright group is below
+this ratio; otherwise the whole area is background. An empty area gives a ratio
+near 1, a mouse a much lower one, whatever the light.""",
     ),
     Setting(
         "VIEW_DETECTION_CORRIDOR",
@@ -982,39 +998,9 @@ count exceeds subject_limit, the area is considered to contain multiple subjects
         "CORRIDOR_CYCLE_MODE",
         "AUTO",
         CycleDay,
-        """Which day/night mode the corridor uses for camera detection
-thresholds/exposure and for the visible/IR lights. AUTO = follow the actual
-day/night; DAY = always use day values and lights; NIGHT = always use night
-values and lights.""",
-    ),
-    Setting(
-        "EXPOSURE_DAY_CORRIDOR",
-        0,
-        int,
-        """Corridor camera exposure during the day, 0-2 (higher = brighter).
-0 = Normal auto-exposure. 1 = Long mode: lets the camera use longer
-exposure times, so it is brighter and cleaner when there is little
-light. 2 = Long plus a brighter target (digital gain -> brightest but
-noisier).""",
-    ),
-    Setting(
-        "EXPOSURE_NIGHT_CORRIDOR",
-        2,
-        int,
-        """Corridor camera exposure at night / IR, 0-2 (higher = brighter).
-0 = Normal auto-exposure. 1 = Long mode: lets the camera use longer
-exposure times, so it is brighter and cleaner when there is little
-light. 2 = Long plus a brighter target (digital gain -> brightest but
-noisier).""",
-    ),
-    Setting(
-        "EXPOSURE_BOX",
-        0,
-        int,
-        """Box camera exposure, 0-2 (higher = brighter). 0 = Normal auto-exposure.
-1 = Long mode: lets the camera use longer exposure times, so it is
-brighter and cleaner when there is little light. 2 = Long plus a
-brighter target (digital gain -> brightest but noisier).""",
+        """Which day/night mode the corridor uses for the visible/IR lights. AUTO =
+follow the actual day/night; DAY = always the visible light; NIGHT = always the
+IR light.""",
     ),
 ]
 

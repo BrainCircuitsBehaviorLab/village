@@ -26,14 +26,14 @@ Once active, a new `EXTRA` tab appears in `MONITOR`, alongside `INFO`, `PLOT` an
 `DETECTION SETTINGS`. It shows:
 
 - **`empty limit`** — same idea as the `DETECTION SETTINGS` tab's mouse-detection
-  limits, but only the empty/not-empty threshold: this area only cares about whether
+  limits, but only the empty/not-empty limit: this area only cares about whether
   the passage is blocked, not how many subjects are in it, so there's no
   `subject limit` control here.
 - **`View detection corridor`** — the same `VIEW_DETECTION_CORRIDOR` toggle already in
   `DETECTION SETTINGS` (changing it here changes it everywhere; it's just exposed in
   both places for convenience).
-- **`AREA_EXTRA_CORRIDOR`** position and threshold controls — `left`, `right`, `top`,
-  `bottom`, and day/night detection thresholds, exactly like `AREA1_CORRIDOR`-`AREA4_CORRIDOR`
+- **`AREA_EXTRA_CORRIDOR`** position controls — `left`, `right`, `top`, `bottom`,
+  and the live ratio of its detection, exactly like `AREA1_CORRIDOR`-`AREA4_CORRIDOR`
   in `DETECTION SETTINGS`. Position the rectangle over the passage between the two
   home cages.
 

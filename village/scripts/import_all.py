@@ -9,9 +9,6 @@ from pathlib import Path
 from typing import Any
 
 from village.calibration.camera_calibration import CameraCalibration
-from village.calibration.corridor_threshold_calibration import (
-    CorridorThresholdCalibration,
-)
 from village.calibration.optogrid_calibration import OptoGridCalibration
 from village.calibration.sound_calibration import SoundCalibration
 from village.calibration.water_calibration import WaterCalibration
@@ -79,7 +76,6 @@ def import_all(manager) -> None:
         WaterCalibration,
         SoundCalibration,
         CameraCalibration,
-        CorridorThresholdCalibration,
         OptoGridCalibration,
     )
     for cal_cls in calibration_classes:
@@ -257,7 +253,6 @@ def import_all(manager) -> None:
                     SoundCalibration,
                     WaterCalibration,
                     OptoGridCalibration,
-                    CorridorThresholdCalibration,
                 ):
                     instance = cls()
                     cal_name = getattr(instance, "name", "")

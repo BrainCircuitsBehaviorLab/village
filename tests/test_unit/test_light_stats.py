@@ -3,6 +3,7 @@ import numpy as np
 from village.scripts.light_stats import (
     area_stats,
     histogram,
+    otsu_split,
     otsu_threshold,
     percentile,
 )
@@ -71,3 +72,19 @@ def test_two_grey_levels_split_between_them() -> None:
     assert 50 <= split.threshold < 200
     assert split.dark.count == 30 and split.bright.count == 70
     assert split.eta == 1.0
+
+
+def test_otsu_split_gives_the_threshold_the_ratio_and_the_medians() -> None:
+    roi = np.concatenate([noisy(150, 8, 19000), noisy(40, 8, 1000)])
+    threshold, ratio, dark, bright = otsu_split(histogram(roi))
+    assert threshold is not None and 60 < threshold < 120
+    assert abs(ratio - 40 / 150) < 0.03
+    assert abs(dark - 40) < 2
+    assert abs(bright - 150) < 2
+    threshold, ratio, dark, bright = otsu_split(histogram(noisy(150, 8, 20000)))
+    assert ratio > 0.9
+
+
+def test_otsu_split_of_a_single_grey_level() -> None:
+    hist = histogram(np.full(100, 7, dtype=np.uint8))
+    assert otsu_split(hist) == (None, 1.0, 7.0, 7.0)
