@@ -14,9 +14,10 @@ separate the two groups are:
   with a gradient split in two halves gives a high D but no valley; a dark
   mouse on a light floor gives a valley.
 
-And two ratios dark / bright, of the means and of the medians: a uniform
-empty area splits in two similar halves (ratio near 1), a dark object on a
-light floor gives a low ratio, whatever the lighting.
+And the heterogeneity of the area, 1 - dark / bright, of the medians (and of
+the means): a uniform empty area splits in two similar halves (heterogeneity
+near 0), a dark object on a light floor gives a high heterogeneity, whatever
+the lighting.
 
 Pure numpy, no OpenCV, so it can be unit tested.
 """
@@ -54,8 +55,8 @@ class Split:
     ashman_d: float
     eta: float
     valley_depth: float
-    mean_ratio: float  # dark mean / bright mean
-    median_ratio: float  # dark median / bright median
+    heterogeneity: float  # 1 - dark median / bright median
+    mean_heterogeneity: float  # 1 - dark mean / bright mean
 
 
 @dataclass
@@ -180,8 +181,8 @@ def area_stats(roi: np.ndarray) -> AreaStats:
         ashman_d=ashman_d(dark, bright),
         eta=eta,
         valley_depth=valley_depth(hist, threshold),
-        mean_ratio=dark.mean / max(bright.mean, 1.0),
-        median_ratio=dark.median / max(bright.median, 1.0),
+        heterogeneity=1.0 - dark.median / max(bright.median, 1.0),
+        mean_heterogeneity=1.0 - dark.mean / max(bright.mean, 1.0),
     )
     return stats
 
@@ -189,13 +190,13 @@ def area_stats(roi: np.ndarray) -> AreaStats:
 def otsu_split(hist: np.ndarray) -> tuple[int | None, float, float, float]:
     """What the camera detection needs from an area, from its histogram:
     Otsu's threshold (None if all the pixels have the same grey level), the
-    median of the dark group / the median of the bright group (1.0 if there
-    is nothing to split), and the medians of the dark and the bright group
-    (both the median of the area if there is nothing to split)."""
+    heterogeneity, 1 - median of the dark group / median of the bright group
+    (0.0 if there is nothing to split), and the medians of the dark and the
+    bright group (both the median of the area if there is nothing to split)."""
     otsu = otsu_threshold(hist)
     if otsu is None:
         median = float(percentile(hist, 50))
-        return None, 1.0, median, median
+        return None, 0.0, median, median
     threshold = otsu[0]
     dark = hist.copy()
     dark[threshold + 1 :] = 0
@@ -205,7 +206,7 @@ def otsu_split(hist: np.ndarray) -> tuple[int | None, float, float, float]:
     bright_median = percentile(bright, 50)
     return (
         threshold,
-        dark_median / max(bright_median, 1),
+        1.0 - dark_median / max(bright_median, 1),
         float(dark_median),
         float(bright_median),
     )

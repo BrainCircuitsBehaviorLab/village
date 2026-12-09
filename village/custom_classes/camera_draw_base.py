@@ -82,9 +82,9 @@ class CameraDrawBase:
 
     - ``cam.masks`` — grayscale numpy arrays with the detection mask per area.
     - ``cam.counts`` — detected pixel count per area.
-    - ``cam.ratios`` — ratio of the detection per area: median of the dark
-      pixels / median of the bright pixels (Otsu's split); below
-      ``cam.detection_ratio`` there is an animal.
+    - ``cam.heterogeneities`` — heterogeneity per area: 1 - median of the
+      dark pixels / median of the bright pixels (Otsu's split); above
+      ``cam.detection_heterogeneity`` there is an animal.
     - ``cam.blind_areas`` — bool list, ``True`` for an area too dark (black
       animals) or too bright (white animals) to detect anything.
     - ``cam.x_position``, ``cam.y_position`` — tracked animal position in pixels

@@ -277,7 +277,7 @@ class LabelButtons:
 
         Args:
             name (str): The name of the setting.
-            direction (str): The specific attribute (e.g., 'left', 'top', 'ratio').
+            direction (str): The specific attribute (e.g., 'left', 'top').
             row (int): The row position in the layout.
             column (int): The column position in the layout.
             width (int): The width of the label.
@@ -299,7 +299,7 @@ class LabelButtons:
             "subject_limit": 1,
             "lens_position": -1,
             "sharpness": -1,
-            "ratio": -1,
+            "heterogeneity": -1,
         }
         self.mapping_dict_max = {
             "left": width_res,
@@ -310,7 +310,7 @@ class LabelButtons:
             "subject_limit": 1000000,
             "lens_position": 10,
             "sharpness": 16,
-            "ratio": 1,
+            "heterogeneity": 1,
         }
         self.mapping_dict_increase = {
             "left": "\u2192",
@@ -321,7 +321,7 @@ class LabelButtons:
             "subject_limit": "\u2191",
             "lens_position": "\u2191",
             "sharpness": "\u2191",
-            "ratio": "\u2191",
+            "heterogeneity": "\u2191",
         }
         self.mapping_dict_decrease = {
             "left": "\u2190",
@@ -332,7 +332,7 @@ class LabelButtons:
             "subject_limit": "\u2193",
             "lens_position": "\u2193",
             "sharpness": "\u2193",
-            "ratio": "\u2193",
+            "heterogeneity": "\u2193",
         }
 
         self.index: int = self.mapping_dict_index[direction]
@@ -421,7 +421,7 @@ class LabelButtons:
                 "subject_limit",
             ]:
                 self.label_value += 1
-            elif self.direction == "ratio":
+            elif self.direction == "heterogeneity":
                 self.label_value = round(self.label_value + 0.01, 2)
             else:
                 self.label_value += 0.1
@@ -450,7 +450,7 @@ class LabelButtons:
                 "subject_limit",
             ]:
                 self.label_value -= 1
-            elif self.direction == "ratio":
+            elif self.direction == "heterogeneity":
                 self.label_value = round(self.label_value - 0.01, 2)
             else:
                 self.label_value -= 0.1
@@ -477,10 +477,10 @@ class LabelButtons:
         if self.name in [
             "LENS_POSITION_BOX",
             "SHARPNESS_BOX",
-            "DETECTION_RATIO_BOX",
+            "DETECTION_HETEROGENEITY_BOX",
             "LENS_POSITION_CORRIDOR",
             "SHARPNESS_CORRIDOR",
-            "DETECTION_RATIO_CORRIDOR",
+            "DETECTION_HETEROGENEITY_CORRIDOR",
         ]:
             settings.set(self.name, self.label_value)
         else:
@@ -1586,50 +1586,49 @@ class FunctionsLayout(Layout):
             )
 
 
-RATIO_DESCRIPTION = (
-    "Live ratio of the detection of the area: median of the dark pixels / median "
-    "of the bright pixels (Otsu's split). Below DETECTION_RATIO the dark group "
-    "is an animal (\u2190 ANIMAL). Too dark (black animals) or too bright "
-    "(white animals): the floor is too close to the color of the animal to "
-    "detect anything."
+HETEROGENEITY_DESCRIPTION = (
+    "Live heterogeneity of the area: 1 - median of the dark pixels / median of "
+    "the bright pixels (Otsu's split). Near 0 for an empty, evenly lit area; "
+    "above DETECTION_HETEROGENEITY there is an animal (\u2190 ANIMAL). Too dark "
+    "(black animals) or too bright (white animals): the floor is too close to "
+    "the color of the animal to detect anything."
 )
 CAMERA_REPORT_DESCRIPTION = (
     "What the camera reports for the last frame. The exposure is automatic."
 )
 
 
-def ratio_text(ratio: float, blind: bool, blind_text: str) -> str:
-    """Text of the live ratio of an area."""
+def heterogeneity_text(heterogeneity: float, blind: bool, blind_text: str) -> str:
+    """Text of the live heterogeneity of an area."""
     if blind:
         return blind_text
-    if ratio != ratio:  # nan: the area is OFF
+    if heterogeneity != heterogeneity:  # nan: the area is OFF
         return ""
-    return f"ratio {ratio:.2f}"
+    return f"heterog. {heterogeneity:.2f}"
 
 
-def update_ratio_labels(labels: list[Label], cam: Any) -> None:
-    """Shows the live ratio of each area of a camera, marking the areas where
-    an animal is detected."""
-    limit = getattr(cam, "detection_ratio", 0.0)
+def update_heterogeneity_labels(labels: list[Label], cam: Any) -> None:
+    """Shows the live heterogeneity of each area of a camera, marking the
+    areas where an animal is detected."""
+    limit = getattr(cam, "detection_heterogeneity", 1.0)
     for i, label in enumerate(labels):
-        if i >= len(cam.ratios):
+        if i >= len(cam.heterogeneities):
             label.setText("")
             continue
-        text = ratio_text(cam.ratios[i], cam.blind_areas[i], cam.blind_text)
-        if text.startswith("ratio") and cam.ratios[i] < limit:
+        value = cam.heterogeneities[i]
+        text = heterogeneity_text(value, cam.blind_areas[i], cam.blind_text)
+        if text.startswith("heterog.") and value > limit:
             text += " \u2190 ANIMAL"
         label.setText(text)
 
 
 def camera_report(cam: Any) -> str:
-    """What a camera reports: exposure, gain and lens position."""
-    lines = [
-        f"exposure  {cam.exposure_us / 1000:.1f} ms",
-        f"gain      {cam.analogue_gain:.2f}",
-    ]
-    if cam.lens_position is not None:
-        lines.append(f"lens      {cam.lens_position:.2f}")
-    return "\n".join(lines)
+    """What a camera reports: the exposure time and the gain chosen by its
+    automatic exposure."""
+    return (
+        f"exposure  {cam.exposure_us / 1000:.1f} ms\n"
+        f"gain      {cam.analogue_gain:.2f}"
+    )
 
 
 class DetectionLayout(Layout):
@@ -1655,10 +1654,10 @@ class DetectionLayout(Layout):
         self.lbs: list[LabelButtons] = []
         # box area index (1-4) -> its "defined with code" label
         self.custom_area_code_labels: dict[int, Label] = {}
-        # live ratio of the Otsu detection of each area (index 0-3)
-        self.corridor_ratio_labels: list[Label] = []
-        self.box_ratio_labels: list[Label] = []
-        # what each camera reports (exposure, gain, lens position)
+        # live heterogeneity of each area (index 0-3)
+        self.corridor_heterogeneity_labels: list[Label] = []
+        self.box_heterogeneity_labels: list[Label] = []
+        # what each camera reports (exposure and gain)
         self.corridor_camera_label: Label | None = None
         self.box_camera_label: Label | None = None
 
@@ -1791,8 +1790,8 @@ class DetectionLayout(Layout):
         buttons) hidden. An area overridden by a CustomAreaBase (its shape is
         defined in code, see manager.custom_areas) hides its position
         controls (left/right/top/bottom) and shows a "defined with code"
-        label instead. Every area shows the live ratio of its Otsu detection,
-        and each camera what it reports (exposure, gain, lens position).
+        label instead. Every area shows its live heterogeneity,
+        and each camera what it reports (exposure and gain).
         """
         # box areas: hide every control of an area whose USAGE is OFF, or
         # just the position controls of an area overridden by code
@@ -1809,8 +1808,8 @@ class DetectionLayout(Layout):
             active = settings.get(usage_key) != AreaActive.OFF
             label.setVisible(active and area_index in manager.custom_areas)
 
-        update_ratio_labels(self.corridor_ratio_labels, cam_corridor)
-        update_ratio_labels(self.box_ratio_labels, cam_box)
+        update_heterogeneity_labels(self.corridor_heterogeneity_labels, cam_corridor)
+        update_heterogeneity_labels(self.box_heterogeneity_labels, cam_box)
         if self.corridor_camera_label is not None:
             self.corridor_camera_label.setText(camera_report(cam_corridor))
         if self.box_camera_label is not None:
@@ -1847,9 +1846,9 @@ class DetectionLayout(Layout):
             lb = LabelButtons(name, direction, row, column, 8, color, self)
             self.lbs.append(lb)
             row += 2
-        self.corridor_ratio_labels.append(
+        self.corridor_heterogeneity_labels.append(
             self.create_and_add_label(
-                "", row, column, 16, 2, color, description=RATIO_DESCRIPTION
+                "", row, column, 18, 2, color, description=HETEROGENEITY_DESCRIPTION
             )
         )
 
@@ -1883,9 +1882,9 @@ class DetectionLayout(Layout):
             )
             self.lbs.append(lb)
             row += 2
-        self.box_ratio_labels.append(
+        self.box_heterogeneity_labels.append(
             self.create_and_add_label(
-                "", row, column, 16, 2, color, description=RATIO_DESCRIPTION
+                "", row, column, 18, 2, color, description=HETEROGENEITY_DESCRIPTION
             )
         )
 
@@ -1944,11 +1943,11 @@ class DetectionLayout(Layout):
             self.lbs.append(lb)
             row += 2
             lb = LabelButtons(
-                "DETECTION_RATIO_CORRIDOR",
-                "ratio",
+                "DETECTION_HETEROGENEITY_CORRIDOR",
+                "heterogeneity",
                 row,
                 column,
-                width,
+                width + 1,
                 color,
                 self,
             )
@@ -1992,11 +1991,11 @@ class DetectionLayout(Layout):
         row += 2
 
         lb = LabelButtons(
-            "DETECTION_RATIO_BOX",
-            "ratio",
+            "DETECTION_HETEROGENEITY_BOX",
+            "heterogeneity",
             row,
             column,
-            width,
+            width + 1,
             color,
             self,
         )
@@ -2082,7 +2081,8 @@ class ExtraLayout(Layout):
     Unlike the regular DETECTION SETTINGS tab, only "empty limit" is shown
     (no "subject limit" -- this area only cares about blocked/not blocked,
     not how many subjects), alongside the same VIEW_DETECTION_CORRIDOR
-    toggle, the AREA_EXTRA_CORRIDOR position controls and its live ratio.
+    toggle, the AREA_EXTRA_CORRIDOR position controls and its live
+    heterogeneity.
     """
 
     def __init__(self, window: GuiWindow, rows: int, columns: int) -> None:
@@ -2134,14 +2134,14 @@ class ExtraLayout(Layout):
             )
             self.lbs.append(lb)
             row += 2
-        self.ratio_label = self.create_and_add_label(
+        self.heterogeneity_label = self.create_and_add_label(
             "",
             row,
             column,
-            16,
+            18,
             2,
             self.color_area_extra_str,
-            description=RATIO_DESCRIPTION,
+            description=HETEROGENEITY_DESCRIPTION,
         )
 
     def close(self) -> None:
@@ -2149,15 +2149,17 @@ class ExtraLayout(Layout):
         return
 
     def update_gui(self) -> None:
-        """Shows the live ratio of the Otsu detection of the area."""
-        ratios = cam_corridor.ratios
+        """Shows the live heterogeneity of the area."""
+        heterogeneities = cam_corridor.heterogeneities
         blind_areas = cam_corridor.blind_areas
-        if len(ratios) > 4:
-            self.ratio_label.setText(
-                ratio_text(ratios[4], blind_areas[4], cam_corridor.blind_text)
+        if len(heterogeneities) > 4:
+            self.heterogeneity_label.setText(
+                heterogeneity_text(
+                    heterogeneities[4], blind_areas[4], cam_corridor.blind_text
+                )
             )
         else:
-            self.ratio_label.setText("")
+            self.heterogeneity_label.setText("")
 
     def toggle_corridor(self, value: str, key: str) -> None:
         """Toggles corridor detection view (same setting/effect as the one

@@ -426,10 +426,11 @@ Both methods `draw` and `draw_preview` receive these attributes on `cam`
 
 - `cam.masks` — grayscale numpy arrays with the detection mask per area.
 - `cam.counts` — detected pixel count per area (`-1` if the area is OFF).
-- `cam.ratios` — ratio of the detection per area: median of the dark pixels /
-  median of the bright pixels of Otsu's split (`nan` if the area is OFF). Below
-  `cam.detection_ratio` (`DETECTION_RATIO_CORRIDOR` / `DETECTION_RATIO_BOX`) there
-  is an animal (see [The Detection Ratio](../system_operation/detection.md#the-detection-ratio)).
+- `cam.heterogeneities` — heterogeneity per area: 1 - median of the dark pixels /
+  median of the bright pixels of Otsu's split (`nan` if the area is OFF). Above
+  `cam.detection_heterogeneity` (`DETECTION_HETEROGENEITY_CORRIDOR` /
+  `DETECTION_HETEROGENEITY_BOX`) there is an animal (see
+  [Heterogeneity](../system_operation/detection.md#heterogeneity)).
 - `cam.blind_areas` — bool list, `True` for an area too dark (black animals) or
   too bright (white animals) to detect anything.
 - `cam.exposure_us`, `cam.analogue_gain`, `cam.lens_position` — what the camera

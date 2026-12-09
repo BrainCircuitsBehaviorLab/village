@@ -315,7 +315,7 @@ class NullCamera:
     y_position: int = -1
     trigger_event = threading.Event()
     items_to_draw: dict[str, Any]
-    ratios: list[float] = []
+    heterogeneities: list[float] = []
     blind_areas: list[bool] = []
     blind_text: str = "too dark"
     exposure_us: int = 0

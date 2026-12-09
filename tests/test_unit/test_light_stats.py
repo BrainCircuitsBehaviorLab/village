@@ -38,15 +38,15 @@ def test_dark_mouse_on_light_floor_is_separated() -> None:
     assert abs(split.bright.mean - 150) < 2
     assert split.ashman_d > 10
     assert split.valley_depth > 0.9
-    assert abs(split.median_ratio - 40 / 150) < 0.03
-    assert abs(split.mean_ratio - 40 / 150) < 0.03
+    assert abs(split.heterogeneity - (1 - 40 / 150)) < 0.03
+    assert abs(split.mean_heterogeneity - (1 - 40 / 150)) < 0.03
 
 
-def test_a_uniform_empty_area_has_a_ratio_near_one() -> None:
+def test_a_uniform_empty_area_has_a_heterogeneity_near_zero() -> None:
     split = area_stats(noisy(150, 8, 20000)).split
     assert split is not None
-    assert split.median_ratio > 0.9
-    assert split.mean_ratio > 0.9
+    assert split.heterogeneity < 0.1
+    assert split.mean_heterogeneity < 0.1
 
 
 def test_a_gradient_gives_a_high_d_but_no_valley() -> None:
@@ -74,17 +74,17 @@ def test_two_grey_levels_split_between_them() -> None:
     assert split.eta == 1.0
 
 
-def test_otsu_split_gives_the_threshold_the_ratio_and_the_medians() -> None:
+def test_otsu_split_gives_the_threshold_the_heterogeneity_and_the_medians() -> None:
     roi = np.concatenate([noisy(150, 8, 19000), noisy(40, 8, 1000)])
-    threshold, ratio, dark, bright = otsu_split(histogram(roi))
+    threshold, heterogeneity, dark, bright = otsu_split(histogram(roi))
     assert threshold is not None and 60 < threshold < 120
-    assert abs(ratio - 40 / 150) < 0.03
+    assert abs(heterogeneity - (1 - 40 / 150)) < 0.03
     assert abs(dark - 40) < 2
     assert abs(bright - 150) < 2
-    threshold, ratio, dark, bright = otsu_split(histogram(noisy(150, 8, 20000)))
-    assert ratio > 0.9
+    threshold, heterogeneity, dark, bright = otsu_split(histogram(noisy(150, 8, 20000)))
+    assert heterogeneity < 0.1
 
 
 def test_otsu_split_of_a_single_grey_level() -> None:
     hist = histogram(np.full(100, 7, dtype=np.uint8))
-    assert otsu_split(hist) == (None, 1.0, 7.0, 7.0)
+    assert otsu_split(hist) == (None, 0.0, 7.0, 7.0)

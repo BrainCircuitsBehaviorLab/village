@@ -105,7 +105,7 @@ the events log. Check, in this order:
 5. **The corridor looks right to the camera.** "Detection in area1: …", "Detection in
    area2: …" or "Large detection in area3: …" mean that, for the camera, there is
    something else in the corridor or two animals in area 3. Check the lighting, dirt and
-   the ratio of each area (see [Animal Detection & Tracking](../system_operation/detection.md)).
+   the heterogeneity of each area (see [Animal Detection & Tracking](../system_operation/detection.md)).
    "Corridor too dark to detect in area…" means there is not enough light in the corridor
    (or the camera is still adapting to a change of the lights); with white animals,
    "Corridor too bright to detect in area…" means the image is saturating.

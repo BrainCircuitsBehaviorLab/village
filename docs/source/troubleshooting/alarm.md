@@ -147,11 +147,11 @@ happened in the same hour.
 
 * - 2 subjects in box. Area: …
   - The pixel count suggests that more than one animal has entered the operant box.
-  - Connect remotely to verify whether this is a true event or a false alarm. If two animals are indeed inside the box, carefully open and close door 2 and door 1 to allow them to exit safely. Stop the task (this will automatically disable the RFID reader), and once everything is back to normal, ensure that door 2 is closed and door 1 is open, then reactivate the RFID reader. If this was a false alarm, check illumination, cleanliness, and the detection ratio of the areas to prevent future false detections.
+  - Connect remotely to verify whether this is a true event or a false alarm. If two animals are indeed inside the box, carefully open and close door 2 and door 1 to allow them to exit safely. Stop the task (this will automatically disable the RFID reader), and once everything is back to normal, ensure that door 2 is closed and door 1 is open, then reactivate the RFID reader. If this was a false alarm, check illumination, cleanliness, and the heterogeneity of the empty areas to prevent future false detections.
 
 * - 1 subject in prohibited area. Area: …
   - Pixels are detected in a region where no animal should be present.
-  - Connect remotely to confirm whether the detection is real or a false alarm. If the alarm was false, inspect illumination, cleanliness, and the detection ratio of the areas to reduce the likelihood of recurring false positives.
+  - Connect remotely to confirm whether the detection is real or a false alarm. If the alarm was false, inspect illumination, cleanliness, and the heterogeneity of the empty areas to reduce the likelihood of recurring false positives.
 
 * - Invalid data in subjects.csv
   - An error occurred while reading subjects.csv. The file may contain malformed rows, inconsistent numbers of columns, or unintended spaces or line breaks.
@@ -167,7 +167,7 @@ happened in the same hour.
 
 * - No sessions in the last … hours
   - No session has been performed within the last X hours (X set by `NO_SESSION_HOURS`).
-  - Verify corridor access and correct RFID operation. Ensure the cameras are not falsely detecting pixels when the corridor is empty (check illumination and the ratio of each area).
+  - Verify corridor access and correct RFID operation. Ensure the cameras are not falsely detecting pixels when the corridor is empty (check illumination and the heterogeneity of each area).
 
 * - Low disk space (less than 10GB)
   - The disk is nearly full. This 10GB threshold is not configurable.
@@ -243,11 +243,11 @@ happened in the same hour.
 
 * - … occupied more than 90% of the last hour
   - One or more corridor areas were continuously occupied for more than 90% of the last hour. This may indicate an animal is sleeping in the corridor, or that a false detection is occurring due to lighting or dirt. This check can be enabled or disabled in the settings using `CORRIDOR_OCCUPATION_ALARM`.
-  - Review the corridor video for the last hour to determine whether a real animal is present or whether the detection is a false positive. If an animal is stuck, verify that door 1 and door 2 are operating correctly and that the animal can move freely. If it is a false positive, check corridor illumination, clean the floor, and check the ratio of the area (see [The Detection Ratio](../system_operation/detection.md#the-detection-ratio)).
+  - Review the corridor video for the last hour to determine whether a real animal is present or whether the detection is a false positive. If an animal is stuck, verify that door 1 and door 2 are operating correctly and that the animal can move freely. If it is a false positive, check corridor illumination, clean the floor, and check the heterogeneity of the area (see [Heterogeneity](../system_operation/detection.md#heterogeneity)).
 
 * - Communication between homecages has been closed for more than … hours
   - The extra corridor area (`CORRIDOR_AREA_EXTRA`), which checks the passage between the two homecages, was occupied more than 90% of the last `AREA_EXTRA_HOURS` hours: the passage may be blocked.
-  - Check the passage between the homecages and the corridor video. If it is a false detection, check the illumination and the ratio of the extra area.
+  - Check the passage between the homecages and the corridor video. If it is a false detection, check the illumination and the heterogeneity of the extra area.
 
 * - Low temperature: … / High temperature: …
   - Temperature has risen above `MAXIMUM_TEMPERATURE` or fallen below `MINIMUM_TEMPERATURE`.

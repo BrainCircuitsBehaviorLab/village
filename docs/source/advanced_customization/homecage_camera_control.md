@@ -33,7 +33,7 @@ Once active, a new `EXTRA` tab appears in `MONITOR`, alongside `INFO`, `PLOT` an
   `DETECTION SETTINGS` (changing it here changes it everywhere; it's just exposed in
   both places for convenience).
 - **`AREA_EXTRA_CORRIDOR`** position controls — `left`, `right`, `top`, `bottom`,
-  and the live ratio of its detection, exactly like `AREA1_CORRIDOR`-`AREA4_CORRIDOR`
+  and its live heterogeneity, exactly like `AREA1_CORRIDOR`-`AREA4_CORRIDOR`
   in `DETECTION SETTINGS`. Position the rectangle over the passage between the two
   home cages.
 
