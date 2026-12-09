@@ -33,6 +33,7 @@ from village.classes.enums import (
     Active,
     AreaActive,
     ControllerEnum,
+    Criterion,
     Cycle,
     CycleDay,
     Info,
@@ -300,6 +301,7 @@ class LabelButtons:
             "lens_position": -1,
             "sharpness": -1,
             "contrast_limit": -1,
+            "diff_limit": -1,
         }
         self.mapping_dict_max = {
             "left": width_res,
@@ -311,6 +313,7 @@ class LabelButtons:
             "lens_position": 10,
             "sharpness": 16,
             "contrast_limit": 1,
+            "diff_limit": 1,
         }
         self.mapping_dict_increase = {
             "left": "\u2192",
@@ -322,6 +325,7 @@ class LabelButtons:
             "lens_position": "\u2191",
             "sharpness": "\u2191",
             "contrast_limit": "\u2191",
+            "diff_limit": "\u2191",
         }
         self.mapping_dict_decrease = {
             "left": "\u2190",
@@ -333,6 +337,7 @@ class LabelButtons:
             "lens_position": "\u2193",
             "sharpness": "\u2193",
             "contrast_limit": "\u2193",
+            "diff_limit": "\u2193",
         }
 
         self.index: int = self.mapping_dict_index[direction]
@@ -421,7 +426,7 @@ class LabelButtons:
                 "subject_limit",
             ]:
                 self.label_value += 1
-            elif self.direction == "contrast_limit":
+            elif self.direction in ("contrast_limit", "diff_limit"):
                 self.label_value = round(self.label_value + 0.01, 2)
             else:
                 self.label_value += 0.1
@@ -450,7 +455,7 @@ class LabelButtons:
                 "subject_limit",
             ]:
                 self.label_value -= 1
-            elif self.direction == "contrast_limit":
+            elif self.direction in ("contrast_limit", "diff_limit"):
                 self.label_value = round(self.label_value - 0.01, 2)
             else:
                 self.label_value -= 0.1
@@ -478,9 +483,11 @@ class LabelButtons:
             "LENS_POSITION_BOX",
             "SHARPNESS_BOX",
             "CONTRAST_LIMIT_BOX",
+            "DIFFERENCE_LIMIT_BOX",
             "LENS_POSITION_CORRIDOR",
             "SHARPNESS_CORRIDOR",
             "CONTRAST_LIMIT_CORRIDOR",
+            "DIFFERENCE_LIMIT_CORRIDOR",
         ]:
             settings.set(self.name, self.label_value)
         else:
@@ -1586,40 +1593,45 @@ class FunctionsLayout(Layout):
             )
 
 
-CONTRAST_DESCRIPTION = (
-    "Live contrast of the area: 1 - median of the dark pixels / median of "
-    "the bright pixels (Otsu's split). Near 0 for an empty, evenly lit area; "
-    "above CONTRAST_LIMIT there is an animal (\u2190 ANIMAL). Too dark "
-    "(black animals) or too bright (white animals): the floor is too close to "
-    "the color of the animal to detect anything."
+AREA_VALUES_DESCRIPTION = (
+    "Live values of the area, from Otsu's split of its pixels in two groups: "
+    "the medians of the bright and the dark group, the contrast "
+    "(bright - dark) / bright and the difference (bright - dark) / 255. In red "
+    "when the area holds an animal: contrast above contrast_limit or difference "
+    "above diff_limit, following the criterion of the camera. Too dark (black "
+    "animals) or too bright (white animals): the floor is too close to the "
+    "color of the animal to detect anything."
 )
 CAMERA_REPORT_DESCRIPTION = (
     "What the camera reports for the last frame. The exposure is automatic."
 )
 
 
-def contrast_text(contrast: float, blind: bool, blind_text: str) -> str:
-    """Text of the live contrast of an area."""
-    if blind:
-        return blind_text
+def area_values(cam: Any, index: int) -> tuple[str, bool]:
+    """Text of the live values of an area of a camera (medians, contrast and
+    difference) and whether the area holds an animal."""
+    if index >= len(cam.contrasts):
+        return "", False
+    if cam.blind_areas[index]:
+        return cam.blind_text, False
+    contrast = cam.contrasts[index]
     if contrast != contrast:  # nan: the area is OFF
-        return ""
-    return f"contrast {contrast:.2f}"
+        return "", False
+    difference = cam.differences[index]
+    text = (
+        f"bright {cam.bright_medians[index]:.0f}  dark {cam.dark_medians[index]:.0f}\n"
+        f"contrast {contrast:.2f}  diff {difference:.2f}"
+    )
+    return text, bool(cam.is_animal(contrast, difference))
 
 
-def update_contrast_labels(labels: list[Label], cam: Any) -> None:
-    """Shows the live contrast of each area of a camera, marking the
-    areas where an animal is detected."""
-    limit = getattr(cam, "contrast_limit", 1.0)
-    for i, label in enumerate(labels):
-        if i >= len(cam.contrasts):
-            label.setText("")
-            continue
-        value = cam.contrasts[i]
-        text = contrast_text(value, cam.blind_areas[i], cam.blind_text)
-        if text.startswith("contrast") and value > limit:
-            text += " \u2190 ANIMAL"
+def update_area_labels(labels: list[tuple[Label, str]], cam: Any) -> None:
+    """Shows the live values of each area of a camera, in red where an animal
+    is detected."""
+    for i, (label, color) in enumerate(labels):
+        text, animal = area_values(cam, i)
         label.setText(text)
+        label.set_color("red" if animal else color)
 
 
 def camera_report(cam: Any) -> str:
@@ -1654,9 +1666,9 @@ class DetectionLayout(Layout):
         self.lbs: list[LabelButtons] = []
         # box area index (1-4) -> its "defined with code" label
         self.custom_area_code_labels: dict[int, Label] = {}
-        # live contrast of each area (index 0-3)
-        self.corridor_contrast_labels: list[Label] = []
-        self.box_contrast_labels: list[Label] = []
+        # live values of each area (index 0-3) and their color
+        self.corridor_area_labels: list[tuple[Label, str]] = []
+        self.box_area_labels: list[tuple[Label, str]] = []
         # what each camera reports (exposure and gain)
         self.corridor_camera_label: Label | None = None
         self.box_camera_label: Label | None = None
@@ -1790,7 +1802,8 @@ class DetectionLayout(Layout):
         buttons) hidden. An area overridden by a CustomAreaBase (its shape is
         defined in code, see manager.custom_areas) hides its position
         controls (left/right/top/bottom) and shows a "defined with code"
-        label instead. Every area shows its live contrast,
+        label instead. Every area shows its live values (medians, contrast
+        and difference),
         and each camera what it reports (exposure and gain).
         """
         # box areas: hide every control of an area whose USAGE is OFF, or
@@ -1808,8 +1821,8 @@ class DetectionLayout(Layout):
             active = settings.get(usage_key) != AreaActive.OFF
             label.setVisible(active and area_index in manager.custom_areas)
 
-        update_contrast_labels(self.corridor_contrast_labels, cam_corridor)
-        update_contrast_labels(self.box_contrast_labels, cam_box)
+        update_area_labels(self.corridor_area_labels, cam_corridor)
+        update_area_labels(self.box_area_labels, cam_box)
         if self.corridor_camera_label is not None:
             self.corridor_camera_label.setText(camera_report(cam_corridor))
         if self.box_camera_label is not None:
@@ -1846,11 +1859,10 @@ class DetectionLayout(Layout):
             lb = LabelButtons(name, direction, row, column, 8, color, self)
             self.lbs.append(lb)
             row += 2
-        self.corridor_contrast_labels.append(
-            self.create_and_add_label(
-                "", row, column, 18, 2, color, description=CONTRAST_DESCRIPTION
-            )
+        label = self.create_and_add_label(
+            "", row, column, 18, 2, color, description=AREA_VALUES_DESCRIPTION
         )
+        self.corridor_area_labels.append((label, color))
 
     def draw_area_buttons_box(
         self, name: str, row: int, column: int, color: str
@@ -1882,11 +1894,10 @@ class DetectionLayout(Layout):
             )
             self.lbs.append(lb)
             row += 2
-        self.box_contrast_labels.append(
-            self.create_and_add_label(
-                "", row, column, 18, 2, color, description=CONTRAST_DESCRIPTION
-            )
+        label = self.create_and_add_label(
+            "", row, column, 18, 2, color, description=AREA_VALUES_DESCRIPTION
         )
+        self.box_area_labels.append((label, color))
 
         # Shown instead of the position controls (left/right/top/bottom)
         # when this area is overridden by a project CustomAreaBase: its
@@ -1910,8 +1921,8 @@ class DetectionLayout(Layout):
     def draw_camera_options(self) -> None:
         """Draws camera adjustment options."""
         row = 2
-        column = 81
-        width = 12  # fits contrast_limit; the same for all, arrows aligned
+        column = 80
+        width = 11  # fits contrast_limit; the same for all, arrows aligned
         color = "black"
 
         if manager.use_of_corridor:
@@ -1942,24 +1953,24 @@ class DetectionLayout(Layout):
             )
             self.lbs.append(lb)
             row += 2
-            lb = LabelButtons(
-                "CONTRAST_LIMIT_CORRIDOR",
-                "contrast_limit",
-                row,
-                column,
-                width,
-                color,
-                self,
+            for name, direction in (
+                ("CONTRAST_LIMIT_CORRIDOR", "contrast_limit"),
+                ("DIFFERENCE_LIMIT_CORRIDOR", "diff_limit"),
+            ):
+                lb = LabelButtons(name, direction, row, column, width, color, self)
+                self.lbs.append(lb)
+                row += 2
+            self.draw_criterion_button(
+                "DETECTION_CRITERION_CORRIDOR", row, column, color
             )
-            self.lbs.append(lb)
             row += 2
             self.corridor_camera_label = self.create_and_add_label(
-                "", row, column, 20, 6, color, description=CAMERA_REPORT_DESCRIPTION
+                "", row, column, 20, 2, color, description=CAMERA_REPORT_DESCRIPTION
             )
 
         row = 2
         column = 102
-        width = 12  # fits contrast_limit; the same for all, arrows aligned
+        width = 11  # fits contrast_limit; the same for all, arrows aligned
 
         self.label_box: Label = self.create_and_add_label(
             "BOX ADJUSTMENTS", row, column, 18, 2, color
@@ -1990,19 +2001,51 @@ class DetectionLayout(Layout):
         self.lbs.append(lb)
         row += 2
 
-        lb = LabelButtons(
-            "CONTRAST_LIMIT_BOX",
-            "contrast_limit",
-            row,
-            column,
-            width,
-            color,
-            self,
-        )
-        self.lbs.append(lb)
+        for name, direction in (
+            ("CONTRAST_LIMIT_BOX", "contrast_limit"),
+            ("DIFFERENCE_LIMIT_BOX", "diff_limit"),
+        ):
+            lb = LabelButtons(name, direction, row, column, width, color, self)
+            self.lbs.append(lb)
+            row += 2
+        self.draw_criterion_button("DETECTION_CRITERION_BOX", row, column, color)
         row += 2
         self.box_camera_label = self.create_and_add_label(
-            "", row, column, 20, 6, color, description=CAMERA_REPORT_DESCRIPTION
+            "", row, column, 20, 2, color, description=CAMERA_REPORT_DESCRIPTION
+        )
+
+    def draw_criterion_button(
+        self, key: str, row: int, column: int, color: str
+    ) -> None:
+        """Draws the toggle of what decides that an area holds an animal:
+        CONTRAST (contrast_limit) or DIFFERENCE (diff_limit)."""
+        self.create_and_add_label(
+            "criterion",
+            row,
+            column,
+            11,
+            2,
+            color,
+            description=settings.get_description(key),
+        )
+        self.create_and_add_toggle_button(
+            key,
+            row,
+            column + 11,
+            9,
+            2,
+            Criterion.values(),
+            Criterion.get_index_from_value(settings.get(key)),
+            self.toggle_criterion,
+            "CONTRAST: an animal if the contrast is above contrast_limit. "
+            "DIFFERENCE: if the difference is above diff_limit.",
+        )
+
+    def toggle_criterion(self, value: str, key: str) -> None:
+        """Sets what decides that an area holds an animal."""
+        settings.set(key, value)
+        self._camera_changed(
+            box=key.endswith("_BOX"), corridor=key.endswith("_CORRIDOR")
         )
 
     def _camera_changed(self, box: bool = True, corridor: bool = False) -> None:
@@ -2134,14 +2177,14 @@ class ExtraLayout(Layout):
             )
             self.lbs.append(lb)
             row += 2
-        self.contrast_label = self.create_and_add_label(
+        self.area_label = self.create_and_add_label(
             "",
             row,
             column,
             18,
             2,
             self.color_area_extra_str,
-            description=CONTRAST_DESCRIPTION,
+            description=AREA_VALUES_DESCRIPTION,
         )
 
     def close(self) -> None:
@@ -2149,15 +2192,10 @@ class ExtraLayout(Layout):
         return
 
     def update_gui(self) -> None:
-        """Shows the live contrast of the area."""
-        contrasts = cam_corridor.contrasts
-        blind_areas = cam_corridor.blind_areas
-        if len(contrasts) > 4:
-            self.contrast_label.setText(
-                contrast_text(contrasts[4], blind_areas[4], cam_corridor.blind_text)
-            )
-        else:
-            self.contrast_label.setText("")
+        """Shows the live values of the area, in red with an animal."""
+        text, animal = area_values(cam_corridor, 4)
+        self.area_label.setText(text)
+        self.area_label.set_color("red" if animal else self.color_area_extra_str)
 
     def toggle_corridor(self, value: str, key: str) -> None:
         """Toggles corridor detection view (same setting/effect as the one

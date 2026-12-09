@@ -426,10 +426,17 @@ Both methods `draw` and `draw_preview` receive these attributes on `cam`
 
 - `cam.masks` — grayscale numpy arrays with the detection mask per area.
 - `cam.counts` — detected pixel count per area (`-1` if the area is OFF).
-- `cam.contrasts` — contrast per area: 1 - median of the dark pixels /
-  median of the bright pixels of Otsu's split (`nan` if the area is OFF). Above
-  `cam.contrast_limit` (`CONTRAST_LIMIT_CORRIDOR` /
-  `CONTRAST_LIMIT_BOX`) there is an animal (see
+- `cam.bright_medians`, `cam.dark_medians` — medians (0-255) of the bright and
+  of the dark pixels of Otsu's split per area (`nan` if the area is OFF).
+- `cam.contrasts` — contrast per area: (bright - dark) / bright (`nan` if the
+  area is OFF).
+- `cam.differences` — difference per area: (bright - dark) / 255 (`nan` if the
+  area is OFF).
+- `cam.criterion` — `Criterion.CONTRAST` or `Criterion.DIFFERENCE`
+  (`DETECTION_CRITERION_CORRIDOR` / `DETECTION_CRITERION_BOX`): an area holds an
+  animal when its contrast is above `cam.contrast_limit`
+  (`CONTRAST_LIMIT_*`) or its difference above `cam.difference_limit`
+  (`DIFFERENCE_LIMIT_*`). `cam.is_animal(contrast, difference)` applies it (see
   [Contrast](../system_operation/detection.md#contrast)).
 - `cam.blind_areas` — bool list, `True` for an area too dark (black animals) or
   too bright (white animals) to detect anything.

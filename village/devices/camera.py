@@ -11,7 +11,7 @@ import cv2
 import numpy as np
 import pandas as pd
 
-from village.classes.enums import Active, AreaActive
+from village.classes.enums import Active, AreaActive, Criterion
 
 try:
     from libcamera import controls
@@ -264,11 +264,14 @@ class Camera:
 
         self.masks: list[Any] = [-1, -1, -1, -1]
         self.counts: list[int] = [-1, -1, -1, -1]
-        # Otsu detection of each area: contrast, 1 - median of the dark
-        # group / median of the bright group (nan if the area is OFF), and
-        # whether the area is blind: too dark or too bright to detect anything
-        # (see MIN_BACKGROUND_LEVEL)
+        # Otsu detection of each area (nan if the area is OFF): medians of
+        # the bright and the dark group, contrast (bright - dark) / bright,
+        # difference (bright - dark) / 255, and whether the area is blind: too
+        # dark or too bright to detect anything (see MIN_BACKGROUND_LEVEL)
+        self.bright_medians: list[float] = [float("nan")] * 4
+        self.dark_medians: list[float] = [float("nan")] * 4
         self.contrasts: list[float] = [float("nan")] * 4
+        self.differences: list[float] = [float("nan")] * 4
         self.blind_areas: list[bool] = [False] * 4
         # what the camera reports for the last frame (its metadata), shown in
         # the GUI. lens_position is None if the camera has no focus motor.
@@ -415,11 +418,16 @@ class Camera:
             grow = len(self.areas) - len(self.masks)
             self.masks.extend([-1] * grow)
             self.counts.extend([-1] * grow)
+            self.bright_medians.extend([float("nan")] * grow)
+            self.dark_medians.extend([float("nan")] * grow)
             self.contrasts.extend([float("nan")] * grow)
+            self.differences.extend([float("nan")] * grow)
             self.blind_areas.extend([False] * grow)
 
         # detection settings
         self.contrast_limit = float(settings.get("CONTRAST_LIMIT_" + self.name))
+        self.difference_limit = float(settings.get("DIFFERENCE_LIMIT_" + self.name))
+        self.criterion = settings.get("DETECTION_CRITERION_" + self.name)
         self.zero_or_one_mouse = settings.get("DETECTION_OF_MOUSE_" + self.name)[0]
         self.one_or_two_mice = settings.get("DETECTION_OF_MOUSE_" + self.name)[1]
         self.view_detection = settings.get("VIEW_DETECTION_" + self.name) == Active.ON
@@ -1094,11 +1102,21 @@ class Camera:
         or too bright (white animals, the floor gets bright)."""
         return "too dark" if self.color == Color.BLACK else "too bright"
 
+    def is_animal(self, contrast: float, difference: float) -> bool:
+        """Whether an area with this contrast and difference holds an animal,
+        following DETECTION_CRITERION_<camera>."""
+        if self.criterion == Criterion.DIFFERENCE:
+            return difference > self.difference_limit
+        return contrast > self.contrast_limit
+
     def _clear_area(self, index: int) -> None:
         """An area that is OFF (or empty): no detection."""
         self.masks[index] = -1
         self.counts[index] = -1
+        self.bright_medians[index] = float("nan")
+        self.dark_medians[index] = float("nan")
         self.contrasts[index] = float("nan")
+        self.differences[index] = float("nan")
         self.blind_areas[index] = False
 
     def detect_black(self) -> None:
@@ -1141,15 +1159,16 @@ class Camera:
         The pixels of the area are split in two groups, dark and bright, with
         Otsu's method. The group of the animal (the dark one for black mice,
         flag THRESH_BINARY_INV, the bright one for white mice, THRESH_BINARY)
-        is an animal only if the contrast of the area, 1 - median of the
-        dark group / median of the bright group, is above
-        CONTRAST_LIMIT_<camera>: an empty area splits in two similar
-        halves (contrast near 0), so it stays all background. The
-        contrast does not depend on the exposure, so the detection works with
-        any light and the automatic exposure of the camera. An area whose
-        background gets close to the color of the animal is blind
-        (self.blind_areas): below MIN_BACKGROUND_LEVEL for black animals (too
-        dark), above MAX_BACKGROUND_LEVEL for white ones (too bright).
+        is an animal only if the two groups are far enough apart, following
+        DETECTION_CRITERION_<camera>: the contrast, (bright median - dark
+        median) / bright median, above CONTRAST_LIMIT_<camera>, or the
+        difference, (bright median - dark median) / 255, above
+        DIFFERENCE_LIMIT_<camera>. An empty area splits in two similar halves
+        (both near 0), so it stays all background. The contrast does not
+        depend on the exposure; the difference does. An area whose background
+        gets close to the color of the animal is blind (self.blind_areas):
+        below MIN_BACKGROUND_LEVEL for black animals (too dark), above
+        MAX_BACKGROUND_LEVEL for white ones (too bright).
 
         For a plain rectangle area, that's the whole story. For an area
         overridden by a CustomAreaBase (self.custom_areas), only the pixels
@@ -1180,10 +1199,14 @@ class Camera:
             blind = bright_median < MIN_BACKGROUND_LEVEL
         else:  # white animals: dark background
             blind = dark_median > MAX_BACKGROUND_LEVEL
+        difference = (bright_median - dark_median) / 255
+        self.bright_medians[index] = bright_median
+        self.dark_medians[index] = dark_median
         self.contrasts[index] = contrast
+        self.differences[index] = difference
         self.blind_areas[index] = blind
 
-        animal = contrast > self.contrast_limit
+        animal = self.is_animal(contrast, difference)
         if threshold is not None and animal and not blind:
             _, roi_bin = cv2.threshold(roi, threshold, 255, flag)
             roi_bin = np.asarray(roi_bin, dtype=np.uint8)

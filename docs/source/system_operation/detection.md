@@ -84,12 +84,24 @@ Even with conservative limits, two animals can be misdetected as a single subjec
 
 ### Contrast
 
-Below its position controls, every area of the `DETECTION SETTINGS` tab shows its live **contrast**: (median of the bright group - median of the dark group) / median of the bright group, the Weber contrast of the dark group against the bright one. It has nothing to do with the contrast of the camera image.
+Below its position controls, every area of the `DETECTION SETTINGS` tab shows its live values in two lines:
+
+*   **`bright` and `dark`:** the medians (grey levels 0-255) of the bright and of the dark group of Otsu's split.
+*   **`contrast`:** (bright - dark) / bright, the Weber contrast of the dark group against the bright one. It has nothing to do with the contrast of the camera image.
+*   **`diff`:** the difference (bright - dark) / 255, between 0 and 1.
+
+The contrast:
+
 
 *   **An empty area** splits into two similar halves of the floor, so its contrast is close to 0 (typically 0.05-0.15).
 *   **An area with a black mouse** has a dark group much darker than the floor, so its contrast is high (typically 0.5-0.8).
 
-The dark group (the bright one for white animals) is an animal only when the contrast is above `CONTRAST_LIMIT_CORRIDOR` or `CONTRAST_LIMIT_BOX` (0.25 by default), set with the `contrast_limit` control of each camera's adjustments panel (see below). The label shows `← ANIMAL` when this happens. The contrast does not depend on the exposure: when the light changes, the floor and the animal get brighter or darker together.
+Each camera decides with one of two criteria, chosen with the `criterion` toggle of its adjustments panel (see below; `DETECTION_CRITERION_CORRIDOR` / `DETECTION_CRITERION_BOX`):
+
+*   **`CONTRAST`** (default): the dark group (the bright one for white animals) is an animal when the contrast is above `CONTRAST_LIMIT_CORRIDOR` or `CONTRAST_LIMIT_BOX` (0.25 by default, `contrast_limit` control). The contrast does not depend on the exposure: when the light changes, the floor and the animal get brighter or darker together.
+*   **`DIFFERENCE`:** the group is an animal when the difference is above `DIFFERENCE_LIMIT_CORRIDOR` or `DIFFERENCE_LIMIT_BOX` (0.15 by default, `diff_limit` control). The difference does depend on the exposure: a darker image gives smaller differences.
+
+The values of an area turn red when it holds an animal.
 
 ```{admonition} Installing the lights
 :class: tip
@@ -153,7 +165,7 @@ While a task is running, a customizable function is called on every frame of the
 
 ---
 
-### Camera Adjustments: Lens Position, Sharpness & Contrast Limit
+### Camera Adjustments: Lens Position, Sharpness & Detection Criterion
 
 Below the corridor and box detection areas, the `DETECTION SETTINGS` tab also provides a `CORRIDOR ADJUSTMENTS` panel (only shown when `USE_CORRIDOR` is **ON**) and a `BOX ADJUSTMENTS` panel, letting you tune each camera's image quality directly while watching the live preview, without having to go through `SETTINGS`:
 
@@ -164,6 +176,8 @@ Below the corridor and box detection areas, the `DETECTION SETTINGS` tab also pr
 
 *   **`lens_position`:** The focus position of the camera lens (0-10). Increase or decrease it while watching the preview until the image is sharp.
 *   **`sharpness`:** The in-camera sharpness/edge-enhancement level (0-16). Higher values increase contrast at edges, which can help the detection algorithm distinguish the animal from the background.
-*   **`contrast_limit`:** The contrast above which an area holds an animal (`CONTRAST_LIMIT_CORRIDOR` / `CONTRAST_LIMIT_BOX`, 0.25 by default, see [Contrast](#contrast)).
+*   **`contrast_limit`:** The contrast above which an area holds an animal with the `CONTRAST` criterion (`CONTRAST_LIMIT_CORRIDOR` / `CONTRAST_LIMIT_BOX`, 0.25 by default, see [Contrast](#contrast)).
+*   **`diff_limit`:** The difference above which an area holds an animal with the `DIFFERENCE` criterion (`DIFFERENCE_LIMIT_CORRIDOR` / `DIFFERENCE_LIMIT_BOX`, 0.15 by default).
+*   **`criterion`:** `CONTRAST` or `DIFFERENCE`, which of the two limits decides (`DETECTION_CRITERION_CORRIDOR` / `DETECTION_CRITERION_BOX`).
 
 Below them, each panel shows what the camera reports for the last frame: its exposure time and analogue gain, both chosen by its automatic exposure. There are no exposure controls: the detection does not depend on the exposure.

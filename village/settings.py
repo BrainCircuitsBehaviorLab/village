@@ -7,6 +7,7 @@ from village.classes.settings_class import (
     AreaActive,
     Color,
     ControllerEnum,
+    Criterion,
     Cycle,
     CycleDay,
     Info,
@@ -951,6 +952,24 @@ limit; otherwise the whole area is background. When installing the lights, aim f
 the lowest possible contrast of the empty areas.""",
     ),
     Setting(
+        "DIFFERENCE_LIMIT_CORRIDOR",
+        0.15,
+        float,
+        """Each corridor area is split in two groups of pixels, dark and bright
+(Otsu's method). Its difference is (median of the bright group - median of the dark
+group) / 255, from 0 to 1. With DETECTION_CRITERION_CORRIDOR = DIFFERENCE, the
+group of the animal (the dark one, the bright one for white mice) is an animal only
+if the difference is above this limit.""",
+    ),
+    Setting(
+        "DETECTION_CRITERION_CORRIDOR",
+        "CONTRAST",
+        Criterion,
+        """What decides that a corridor area holds an animal: CONTRAST = its contrast
+above CONTRAST_LIMIT_CORRIDOR; DIFFERENCE = its difference above
+DIFFERENCE_LIMIT_CORRIDOR.""",
+    ),
+    Setting(
         "CONTRAST_LIMIT_BOX",
         0.25,
         float,
@@ -961,6 +980,24 @@ higher with an animal, whatever the light. The group of the animal (the dark one
 the bright one for white mice) is an animal only if the contrast is above this
 limit; otherwise the whole area is background. When installing the lights, aim for
 the lowest possible contrast of the empty areas.""",
+    ),
+    Setting(
+        "DIFFERENCE_LIMIT_BOX",
+        0.15,
+        float,
+        """Each box area is split in two groups of pixels, dark and bright
+(Otsu's method). Its difference is (median of the bright group - median of the dark
+group) / 255, from 0 to 1. With DETECTION_CRITERION_BOX = DIFFERENCE, the
+group of the animal (the dark one, the bright one for white mice) is an animal only
+if the difference is above this limit.""",
+    ),
+    Setting(
+        "DETECTION_CRITERION_BOX",
+        "CONTRAST",
+        Criterion,
+        """What decides that a box area holds an animal: CONTRAST = its contrast
+above CONTRAST_LIMIT_BOX; DIFFERENCE = its difference above
+DIFFERENCE_LIMIT_BOX.""",
     ),
     Setting(
         "VIEW_DETECTION_CORRIDOR",

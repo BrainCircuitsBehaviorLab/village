@@ -70,6 +70,13 @@ class Color(SuperEnum):
     WHITE = "WHITE"
 
 
+class Criterion(SuperEnum):
+    """What decides that an area holds an animal (Otsu detection)."""
+
+    CONTRAST = "CONTRAST"
+    DIFFERENCE = "DIFFERENCE"
+
+
 class ControllerEnum(SuperEnum):
     BPOD = "BPOD"
     OTHER = "OTHER"

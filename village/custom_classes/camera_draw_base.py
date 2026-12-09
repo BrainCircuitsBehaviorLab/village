@@ -82,9 +82,13 @@ class CameraDrawBase:
 
     - ``cam.masks`` — grayscale numpy arrays with the detection mask per area.
     - ``cam.counts`` — detected pixel count per area.
-    - ``cam.contrasts`` — contrast per area: 1 - median of the
-      dark pixels / median of the bright pixels (Otsu's split); above
-      ``cam.contrast_limit`` there is an animal.
+    - ``cam.bright_medians``, ``cam.dark_medians`` — medians of the bright
+      and the dark pixels per area (Otsu's split).
+    - ``cam.contrasts`` — (bright - dark) / bright per area.
+    - ``cam.differences`` — (bright - dark) / 255 per area.
+    - ``cam.criterion`` — ``Criterion.CONTRAST``: an animal if the contrast
+      is above ``cam.contrast_limit``; ``Criterion.DIFFERENCE``: if the
+      difference is above ``cam.difference_limit``.
     - ``cam.blind_areas`` — bool list, ``True`` for an area too dark (black
       animals) or too bright (white animals) to detect anything.
     - ``cam.x_position``, ``cam.y_position`` — tracked animal position in pixels

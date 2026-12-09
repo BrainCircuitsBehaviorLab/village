@@ -8,6 +8,7 @@ from village.classes.enums import (
     AreaActive,
     Color,
     ControllerEnum,
+    Criterion,
     Cycle,
     CycleDay,
     Info,
@@ -316,6 +317,8 @@ class Settings:
                 return Active(str_value)
             elif value_type == Color:
                 return Color(str_value)
+            elif value_type == Criterion:
+                return Criterion(str_value)
             elif value_type == ControllerEnum:
                 return ControllerEnum(str_value)
             elif value_type == SyncType:
