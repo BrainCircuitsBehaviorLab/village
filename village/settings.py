@@ -388,7 +388,7 @@ operant box within a specified number of hours.""",
         """Checked hourly. This alarm is triggered if any corridor area is occupied
 more than 90% of the time during the last hour, which may indicate an animal sleeping
 in that area, debris in the corridor, or a false detection (for example a dark
-stain or shadow in an area, see DETECTION_HETEROGENEITY_CORRIDOR). Whatever the cause,
+stain or shadow in an area, see CONTRAST_LIMIT_CORRIDOR). Whatever the cause,
 an area that is always occupied stops the animals from entering and leaving the
 operant box normally.""",
     ),
@@ -939,28 +939,28 @@ empty_limit and subject_limit, the area is considered to contain one subject. If
 count exceeds subject_limit, the area is considered to contain multiple subjects.""",
     ),
     Setting(
-        "DETECTION_HETEROGENEITY_CORRIDOR",
+        "CONTRAST_LIMIT_CORRIDOR",
         0.25,
         float,
         """Each corridor area is split in two groups of pixels, dark and bright
-(Otsu's method). Its heterogeneity is 1 - (median of the dark group / median of the
-bright group): near 0 for an empty, evenly lit area, much higher with an animal,
-whatever the light. The group of the animal (the dark one, the bright one for white
-mice) is an animal only if the heterogeneity is above this value; otherwise the
-whole area is background. When installing the lights, aim for the lowest possible
-heterogeneity of the empty areas.""",
+(Otsu's method). Its contrast is (median of the bright group - median of the dark
+group) / median of the bright group: near 0 for an empty, evenly lit area, much
+higher with an animal, whatever the light. The group of the animal (the dark one,
+the bright one for white mice) is an animal only if the contrast is above this
+limit; otherwise the whole area is background. When installing the lights, aim for
+the lowest possible contrast of the empty areas.""",
     ),
     Setting(
-        "DETECTION_HETEROGENEITY_BOX",
+        "CONTRAST_LIMIT_BOX",
         0.25,
         float,
         """Each box area is split in two groups of pixels, dark and bright
-(Otsu's method). Its heterogeneity is 1 - (median of the dark group / median of the
-bright group): near 0 for an empty, evenly lit area, much higher with an animal,
-whatever the light. The group of the animal (the dark one, the bright one for white
-mice) is an animal only if the heterogeneity is above this value; otherwise the
-whole area is background. When installing the lights, aim for the lowest possible
-heterogeneity of the empty areas.""",
+(Otsu's method). Its contrast is (median of the bright group - median of the dark
+group) / median of the bright group: near 0 for an empty, evenly lit area, much
+higher with an animal, whatever the light. The group of the animal (the dark one,
+the bright one for white mice) is an animal only if the contrast is above this
+limit; otherwise the whole area is background. When installing the lights, aim for
+the lowest possible contrast of the empty areas.""",
     ),
     Setting(
         "VIEW_DETECTION_CORRIDOR",

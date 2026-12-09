@@ -299,7 +299,7 @@ class LabelButtons:
             "subject_limit": 1,
             "lens_position": -1,
             "sharpness": -1,
-            "heterogeneity": -1,
+            "contrast_limit": -1,
         }
         self.mapping_dict_max = {
             "left": width_res,
@@ -310,7 +310,7 @@ class LabelButtons:
             "subject_limit": 1000000,
             "lens_position": 10,
             "sharpness": 16,
-            "heterogeneity": 1,
+            "contrast_limit": 1,
         }
         self.mapping_dict_increase = {
             "left": "\u2192",
@@ -321,7 +321,7 @@ class LabelButtons:
             "subject_limit": "\u2191",
             "lens_position": "\u2191",
             "sharpness": "\u2191",
-            "heterogeneity": "\u2191",
+            "contrast_limit": "\u2191",
         }
         self.mapping_dict_decrease = {
             "left": "\u2190",
@@ -332,7 +332,7 @@ class LabelButtons:
             "subject_limit": "\u2193",
             "lens_position": "\u2193",
             "sharpness": "\u2193",
-            "heterogeneity": "\u2193",
+            "contrast_limit": "\u2193",
         }
 
         self.index: int = self.mapping_dict_index[direction]
@@ -421,7 +421,7 @@ class LabelButtons:
                 "subject_limit",
             ]:
                 self.label_value += 1
-            elif self.direction == "heterogeneity":
+            elif self.direction == "contrast_limit":
                 self.label_value = round(self.label_value + 0.01, 2)
             else:
                 self.label_value += 0.1
@@ -450,7 +450,7 @@ class LabelButtons:
                 "subject_limit",
             ]:
                 self.label_value -= 1
-            elif self.direction == "heterogeneity":
+            elif self.direction == "contrast_limit":
                 self.label_value = round(self.label_value - 0.01, 2)
             else:
                 self.label_value -= 0.1
@@ -477,10 +477,10 @@ class LabelButtons:
         if self.name in [
             "LENS_POSITION_BOX",
             "SHARPNESS_BOX",
-            "DETECTION_HETEROGENEITY_BOX",
+            "CONTRAST_LIMIT_BOX",
             "LENS_POSITION_CORRIDOR",
             "SHARPNESS_CORRIDOR",
-            "DETECTION_HETEROGENEITY_CORRIDOR",
+            "CONTRAST_LIMIT_CORRIDOR",
         ]:
             settings.set(self.name, self.label_value)
         else:
@@ -1586,10 +1586,10 @@ class FunctionsLayout(Layout):
             )
 
 
-HETEROGENEITY_DESCRIPTION = (
-    "Live heterogeneity of the area: 1 - median of the dark pixels / median of "
+CONTRAST_DESCRIPTION = (
+    "Live contrast of the area: 1 - median of the dark pixels / median of "
     "the bright pixels (Otsu's split). Near 0 for an empty, evenly lit area; "
-    "above DETECTION_HETEROGENEITY there is an animal (\u2190 ANIMAL). Too dark "
+    "above CONTRAST_LIMIT there is an animal (\u2190 ANIMAL). Too dark "
     "(black animals) or too bright (white animals): the floor is too close to "
     "the color of the animal to detect anything."
 )
@@ -1598,26 +1598,26 @@ CAMERA_REPORT_DESCRIPTION = (
 )
 
 
-def heterogeneity_text(heterogeneity: float, blind: bool, blind_text: str) -> str:
-    """Text of the live heterogeneity of an area."""
+def contrast_text(contrast: float, blind: bool, blind_text: str) -> str:
+    """Text of the live contrast of an area."""
     if blind:
         return blind_text
-    if heterogeneity != heterogeneity:  # nan: the area is OFF
+    if contrast != contrast:  # nan: the area is OFF
         return ""
-    return f"heterog. {heterogeneity:.2f}"
+    return f"contrast {contrast:.2f}"
 
 
-def update_heterogeneity_labels(labels: list[Label], cam: Any) -> None:
-    """Shows the live heterogeneity of each area of a camera, marking the
+def update_contrast_labels(labels: list[Label], cam: Any) -> None:
+    """Shows the live contrast of each area of a camera, marking the
     areas where an animal is detected."""
-    limit = getattr(cam, "detection_heterogeneity", 1.0)
+    limit = getattr(cam, "contrast_limit", 1.0)
     for i, label in enumerate(labels):
-        if i >= len(cam.heterogeneities):
+        if i >= len(cam.contrasts):
             label.setText("")
             continue
-        value = cam.heterogeneities[i]
-        text = heterogeneity_text(value, cam.blind_areas[i], cam.blind_text)
-        if text.startswith("heterog.") and value > limit:
+        value = cam.contrasts[i]
+        text = contrast_text(value, cam.blind_areas[i], cam.blind_text)
+        if text.startswith("contrast") and value > limit:
             text += " \u2190 ANIMAL"
         label.setText(text)
 
@@ -1654,9 +1654,9 @@ class DetectionLayout(Layout):
         self.lbs: list[LabelButtons] = []
         # box area index (1-4) -> its "defined with code" label
         self.custom_area_code_labels: dict[int, Label] = {}
-        # live heterogeneity of each area (index 0-3)
-        self.corridor_heterogeneity_labels: list[Label] = []
-        self.box_heterogeneity_labels: list[Label] = []
+        # live contrast of each area (index 0-3)
+        self.corridor_contrast_labels: list[Label] = []
+        self.box_contrast_labels: list[Label] = []
         # what each camera reports (exposure and gain)
         self.corridor_camera_label: Label | None = None
         self.box_camera_label: Label | None = None
@@ -1790,7 +1790,7 @@ class DetectionLayout(Layout):
         buttons) hidden. An area overridden by a CustomAreaBase (its shape is
         defined in code, see manager.custom_areas) hides its position
         controls (left/right/top/bottom) and shows a "defined with code"
-        label instead. Every area shows its live heterogeneity,
+        label instead. Every area shows its live contrast,
         and each camera what it reports (exposure and gain).
         """
         # box areas: hide every control of an area whose USAGE is OFF, or
@@ -1808,8 +1808,8 @@ class DetectionLayout(Layout):
             active = settings.get(usage_key) != AreaActive.OFF
             label.setVisible(active and area_index in manager.custom_areas)
 
-        update_heterogeneity_labels(self.corridor_heterogeneity_labels, cam_corridor)
-        update_heterogeneity_labels(self.box_heterogeneity_labels, cam_box)
+        update_contrast_labels(self.corridor_contrast_labels, cam_corridor)
+        update_contrast_labels(self.box_contrast_labels, cam_box)
         if self.corridor_camera_label is not None:
             self.corridor_camera_label.setText(camera_report(cam_corridor))
         if self.box_camera_label is not None:
@@ -1846,9 +1846,9 @@ class DetectionLayout(Layout):
             lb = LabelButtons(name, direction, row, column, 8, color, self)
             self.lbs.append(lb)
             row += 2
-        self.corridor_heterogeneity_labels.append(
+        self.corridor_contrast_labels.append(
             self.create_and_add_label(
-                "", row, column, 18, 2, color, description=HETEROGENEITY_DESCRIPTION
+                "", row, column, 18, 2, color, description=CONTRAST_DESCRIPTION
             )
         )
 
@@ -1882,9 +1882,9 @@ class DetectionLayout(Layout):
             )
             self.lbs.append(lb)
             row += 2
-        self.box_heterogeneity_labels.append(
+        self.box_contrast_labels.append(
             self.create_and_add_label(
-                "", row, column, 18, 2, color, description=HETEROGENEITY_DESCRIPTION
+                "", row, column, 18, 2, color, description=CONTRAST_DESCRIPTION
             )
         )
 
@@ -1911,7 +1911,7 @@ class DetectionLayout(Layout):
         """Draws camera adjustment options."""
         row = 2
         column = 81
-        width = 10
+        width = 12  # fits contrast_limit; the same for all, arrows aligned
         color = "black"
 
         if manager.use_of_corridor:
@@ -1943,11 +1943,11 @@ class DetectionLayout(Layout):
             self.lbs.append(lb)
             row += 2
             lb = LabelButtons(
-                "DETECTION_HETEROGENEITY_CORRIDOR",
-                "heterogeneity",
+                "CONTRAST_LIMIT_CORRIDOR",
+                "contrast_limit",
                 row,
                 column,
-                width + 1,
+                width,
                 color,
                 self,
             )
@@ -1959,7 +1959,7 @@ class DetectionLayout(Layout):
 
         row = 2
         column = 102
-        width = 10
+        width = 12  # fits contrast_limit; the same for all, arrows aligned
 
         self.label_box: Label = self.create_and_add_label(
             "BOX ADJUSTMENTS", row, column, 18, 2, color
@@ -1991,11 +1991,11 @@ class DetectionLayout(Layout):
         row += 2
 
         lb = LabelButtons(
-            "DETECTION_HETEROGENEITY_BOX",
-            "heterogeneity",
+            "CONTRAST_LIMIT_BOX",
+            "contrast_limit",
             row,
             column,
-            width + 1,
+            width,
             color,
             self,
         )
@@ -2082,7 +2082,7 @@ class ExtraLayout(Layout):
     (no "subject limit" -- this area only cares about blocked/not blocked,
     not how many subjects), alongside the same VIEW_DETECTION_CORRIDOR
     toggle, the AREA_EXTRA_CORRIDOR position controls and its live
-    heterogeneity.
+    contrast.
     """
 
     def __init__(self, window: GuiWindow, rows: int, columns: int) -> None:
@@ -2134,14 +2134,14 @@ class ExtraLayout(Layout):
             )
             self.lbs.append(lb)
             row += 2
-        self.heterogeneity_label = self.create_and_add_label(
+        self.contrast_label = self.create_and_add_label(
             "",
             row,
             column,
             18,
             2,
             self.color_area_extra_str,
-            description=HETEROGENEITY_DESCRIPTION,
+            description=CONTRAST_DESCRIPTION,
         )
 
     def close(self) -> None:
@@ -2149,17 +2149,15 @@ class ExtraLayout(Layout):
         return
 
     def update_gui(self) -> None:
-        """Shows the live heterogeneity of the area."""
-        heterogeneities = cam_corridor.heterogeneities
+        """Shows the live contrast of the area."""
+        contrasts = cam_corridor.contrasts
         blind_areas = cam_corridor.blind_areas
-        if len(heterogeneities) > 4:
-            self.heterogeneity_label.setText(
-                heterogeneity_text(
-                    heterogeneities[4], blind_areas[4], cam_corridor.blind_text
-                )
+        if len(contrasts) > 4:
+            self.contrast_label.setText(
+                contrast_text(contrasts[4], blind_areas[4], cam_corridor.blind_text)
             )
         else:
-            self.heterogeneity_label.setText("")
+            self.contrast_label.setText("")
 
     def toggle_corridor(self, value: str, key: str) -> None:
         """Toggles corridor detection view (same setting/effect as the one

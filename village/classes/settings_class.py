@@ -211,9 +211,11 @@ class Settings:
             "EXPOSURE_DAY_CORRIDOR",
             "EXPOSURE_NIGHT_CORRIDOR",
             "EXPOSURE_BOX",
-            # renamed DETECTION_HETEROGENEITY_* (= 1 - ratio)
+            # renamed CONTRAST_LIMIT_CORRIDOR / CONTRAST_LIMIT_BOX
             "DETECTION_RATIO_CORRIDOR",
             "DETECTION_RATIO_BOX",
+            "DETECTION_HETEROGENEITY_CORRIDOR",
+            "DETECTION_HETEROGENEITY_BOX",
         }
     )
 

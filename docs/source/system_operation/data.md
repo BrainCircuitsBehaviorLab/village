@@ -252,7 +252,6 @@ seconds (30 minutes by default). These videos are not synchronized and are delet
 | `frame` | Frame index. |
 | `annotation` | The most recent system event (the same text shown on the video). |
 | `timestamp` | Capture time of the frame (Unix timestamp, Raspberry Pi clock). |
-| `heterogeneity1` ... `heterogeneity4` | Heterogeneity of each area (see [Heterogeneity](detection.md#heterogeneity)): above `DETECTION_HETEROGENEITY_CORRIDOR` there was an animal. |
 
 ### Frame Annotations & On-Screen Overlays
 

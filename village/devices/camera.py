@@ -264,13 +264,12 @@ class Camera:
 
         self.masks: list[Any] = [-1, -1, -1, -1]
         self.counts: list[int] = [-1, -1, -1, -1]
-        # Otsu detection of each area: heterogeneity, 1 - median of the dark
+        # Otsu detection of each area: contrast, 1 - median of the dark
         # group / median of the bright group (nan if the area is OFF), and
         # whether the area is blind: too dark or too bright to detect anything
         # (see MIN_BACKGROUND_LEVEL)
-        self.heterogeneities: list[float] = [float("nan")] * 4
+        self.contrasts: list[float] = [float("nan")] * 4
         self.blind_areas: list[bool] = [False] * 4
-        self.heterogeneities_list: list[list[float]] = []
         # what the camera reports for the last frame (its metadata), shown in
         # the GUI. lens_position is None if the camera has no focus motor.
         self.exposure_us = 0
@@ -416,13 +415,11 @@ class Camera:
             grow = len(self.areas) - len(self.masks)
             self.masks.extend([-1] * grow)
             self.counts.extend([-1] * grow)
-            self.heterogeneities.extend([float("nan")] * grow)
+            self.contrasts.extend([float("nan")] * grow)
             self.blind_areas.extend([False] * grow)
 
         # detection settings
-        self.detection_heterogeneity = float(
-            settings.get("DETECTION_HETEROGENEITY_" + self.name)
-        )
+        self.contrast_limit = float(settings.get("CONTRAST_LIMIT_" + self.name))
         self.zero_or_one_mouse = settings.get("DETECTION_OF_MOUSE_" + self.name)[0]
         self.one_or_two_mice = settings.get("DETECTION_OF_MOUSE_" + self.name)[1]
         self.view_detection = settings.get("VIEW_DETECTION_" + self.name) == Active.ON
@@ -701,7 +698,6 @@ class Camera:
         self.trial = 0
         self.frames = []
         self.camera_timestamps = []
-        self.heterogeneities_list = []
         self.x_positions = []
         self.y_positions = []
         self.trials = []
@@ -800,17 +796,6 @@ class Camera:
         # The corridor is not trial-structured: its trial is always 0
         if self.name == "CORRIDOR":
             df = df.drop(columns="trial")
-            # the heterogeneity of each area (see _detect_area)
-            heterogeneities = pd.DataFrame(
-                self.heterogeneities_list[: len(df)],
-                columns=[
-                    "heterogeneity1",
-                    "heterogeneity2",
-                    "heterogeneity3",
-                    "heterogeneity4",
-                ],
-            ).round(3)
-            df = pd.concat([df, heterogeneities], axis=1)
 
         df.to_csv(self.path_csv, index=False, sep=";")
 
@@ -1113,7 +1098,7 @@ class Camera:
         """An area that is OFF (or empty): no detection."""
         self.masks[index] = -1
         self.counts[index] = -1
-        self.heterogeneities[index] = float("nan")
+        self.contrasts[index] = float("nan")
         self.blind_areas[index] = False
 
     def detect_black(self) -> None:
@@ -1156,11 +1141,11 @@ class Camera:
         The pixels of the area are split in two groups, dark and bright, with
         Otsu's method. The group of the animal (the dark one for black mice,
         flag THRESH_BINARY_INV, the bright one for white mice, THRESH_BINARY)
-        is an animal only if the heterogeneity of the area, 1 - median of the
+        is an animal only if the contrast of the area, 1 - median of the
         dark group / median of the bright group, is above
-        DETECTION_HETEROGENEITY_<camera>: an empty area splits in two similar
-        halves (heterogeneity near 0), so it stays all background. The
-        heterogeneity does not depend on the exposure, so the detection works with
+        CONTRAST_LIMIT_<camera>: an empty area splits in two similar
+        halves (contrast near 0), so it stays all background. The
+        contrast does not depend on the exposure, so the detection works with
         any light and the automatic exposure of the camera. An area whose
         background gets close to the color of the animal is blind
         (self.blind_areas): below MIN_BACKGROUND_LEVEL for black animals (too
@@ -1188,17 +1173,17 @@ class Camera:
         shape_roi = None if override is None else override.mask()[y1:y2, x1:x2]
 
         hist = cv2.calcHist([roi], [0], shape_roi, [256], [0, 256]).ravel()
-        threshold, heterogeneity, dark_median, bright_median = otsu_split(hist)
+        threshold, contrast, dark_median, bright_median = otsu_split(hist)
         if hist.sum() == 0:
             blind = False
         elif flag == cv2.THRESH_BINARY_INV:  # black animals: bright background
             blind = bright_median < MIN_BACKGROUND_LEVEL
         else:  # white animals: dark background
             blind = dark_median > MAX_BACKGROUND_LEVEL
-        self.heterogeneities[index] = heterogeneity
+        self.contrasts[index] = contrast
         self.blind_areas[index] = blind
 
-        animal = heterogeneity > self.detection_heterogeneity
+        animal = contrast > self.contrast_limit
         if threshold is not None and animal and not blind:
             _, roi_bin = cv2.threshold(roi, threshold, 255, flag)
             roi_bin = np.asarray(roi_bin, dtype=np.uint8)
@@ -1299,8 +1284,6 @@ class Camera:
             self.trials.append(self.trial)
             self.annotations.append(self.annotation)
             self.camera_timestamps.append(self.camera_timestamp)
-            if self.name == "CORRIDOR":
-                self.heterogeneities_list.append(self.heterogeneities[:4])
             if self.tracking:
                 self.x_positions.append(self.x_position)
                 self.y_positions.append(self.y_position)

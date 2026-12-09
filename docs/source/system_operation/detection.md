@@ -1,6 +1,6 @@
 ## Animal Detection & Tracking
 
-An automated animal detection algorithm operates continuously on both the corridor camera and the operant box camera. In every frame, the pixels of each detection area are split into two groups, dark and bright, with Otsu's method, which finds the grey level that best separates them. The group of the animal's color (the dark one by default, see `DETECTION_COLOR` below) is taken as an animal only if it is clearly darker than the rest of the area (see [Heterogeneity](#heterogeneity)); otherwise the whole area is background. By counting the pixels of the animal, the system determines whether a specific area is empty, contains one animal, or holds multiple animals.
+An automated animal detection algorithm operates continuously on both the corridor camera and the operant box camera. In every frame, the pixels of each detection area are split into two groups, dark and bright, with Otsu's method, which finds the grey level that best separates them. The group of the animal's color (the dark one by default, see `DETECTION_COLOR` below) is taken as an animal only if it is clearly darker than the rest of the area (see [Contrast](#contrast)); otherwise the whole area is background. By counting the pixels of the animal, the system determines whether a specific area is empty, contains one animal, or holds multiple animals.
 
 There are no thresholds to tune and no exposure settings: both cameras use their automatic exposure, and the split follows the light in every frame, during the day, at night with IR, and when a light is turned on or off.
 
@@ -82,18 +82,18 @@ Even with conservative limits, two animals can be misdetected as a single subjec
 
 ---
 
-### Heterogeneity
+### Contrast
 
-Below its position controls, every area of the `DETECTION SETTINGS` tab shows its live **heterogeneity**: 1 - (median of the dark group / median of the bright group).
+Below its position controls, every area of the `DETECTION SETTINGS` tab shows its live **contrast**: (median of the bright group - median of the dark group) / median of the bright group, the Weber contrast of the dark group against the bright one. It has nothing to do with the contrast of the camera image.
 
-*   **An empty area** splits into two similar halves of the floor, so its heterogeneity is close to 0 (typically 0.05-0.15).
-*   **An area with a black mouse** has a dark group much darker than the floor, so its heterogeneity is high (typically 0.5-0.8).
+*   **An empty area** splits into two similar halves of the floor, so its contrast is close to 0 (typically 0.05-0.15).
+*   **An area with a black mouse** has a dark group much darker than the floor, so its contrast is high (typically 0.5-0.8).
 
-The dark group (the bright one for white animals) is an animal only when the heterogeneity is above `DETECTION_HETEROGENEITY_CORRIDOR` or `DETECTION_HETEROGENEITY_BOX` (0.25 by default), set with the `heterogeneity` control of each camera's adjustments panel (see below). The label shows `← ANIMAL` when this happens. The heterogeneity does not depend on the exposure: when the light changes, the floor and the animal get brighter or darker together.
+The dark group (the bright one for white animals) is an animal only when the contrast is above `CONTRAST_LIMIT_CORRIDOR` or `CONTRAST_LIMIT_BOX` (0.25 by default), set with the `contrast_limit` control of each camera's adjustments panel (see below). The label shows `← ANIMAL` when this happens. The contrast does not depend on the exposure: when the light changes, the floor and the animal get brighter or darker together.
 
 ```{admonition} Installing the lights
 :class: tip
-Aim for the lowest possible heterogeneity of every empty area, during the day and at night. An area whose floor is unevenly lit (much brighter on one side than on the other) splits into its bright and its dark side, and its heterogeneity rises even when it is empty, closer to the limit. If an empty area gets near the limit, even out the light, make the area smaller, or raise the limit.
+Aim for the lowest possible contrast of every empty area, during the day and at night. An area whose floor is unevenly lit (much brighter on one side than on the other) splits into its bright and its dark side, and its contrast rises even when it is empty, closer to the limit. If an empty area gets near the limit, even out the light, make the area smaller, or raise the limit.
 ```
 
 ```{admonition} Too dark / too bright
@@ -108,7 +108,7 @@ In the corridor such an area counts as occupied, so the doors wait until the ima
 
 ```{admonition} Light inspector
 :class: tip
-To look at the brightness of an area in detail, stop VILLAGE and run `python -m village.scripts.light_inspector --camera 0` on the Raspberry Pi. It shows the camera with manual or automatic exposure, gain and lens position, and, for an area drawn on the image, its histogram, Otsu's split, the heterogeneity and other statistics. It also works on a recorded video (`--video file.mp4`) or a saved frame (`--image file.png`).
+To look at the brightness of an area in detail, stop VILLAGE and run `python -m village.scripts.light_inspector --camera 0` on the Raspberry Pi. It shows the camera with manual or automatic exposure, gain and lens position, and, for an area drawn on the image, its histogram, Otsu's split, the contrast and other statistics. It also works on a recorded video (`--video file.mp4`) or a saved frame (`--image file.png`).
 ```
 
 ---
@@ -153,7 +153,7 @@ While a task is running, a customizable function is called on every frame of the
 
 ---
 
-### Camera Adjustments: Lens Position, Sharpness & Heterogeneity
+### Camera Adjustments: Lens Position, Sharpness & Contrast Limit
 
 Below the corridor and box detection areas, the `DETECTION SETTINGS` tab also provides a `CORRIDOR ADJUSTMENTS` panel (only shown when `USE_CORRIDOR` is **ON**) and a `BOX ADJUSTMENTS` panel, letting you tune each camera's image quality directly while watching the live preview, without having to go through `SETTINGS`:
 
@@ -164,6 +164,6 @@ Below the corridor and box detection areas, the `DETECTION SETTINGS` tab also pr
 
 *   **`lens_position`:** The focus position of the camera lens (0-10). Increase or decrease it while watching the preview until the image is sharp.
 *   **`sharpness`:** The in-camera sharpness/edge-enhancement level (0-16). Higher values increase contrast at edges, which can help the detection algorithm distinguish the animal from the background.
-*   **`heterogeneity`:** The heterogeneity above which an area holds an animal (`DETECTION_HETEROGENEITY_CORRIDOR` / `DETECTION_HETEROGENEITY_BOX`, 0.25 by default, see [Heterogeneity](#heterogeneity)).
+*   **`contrast_limit`:** The contrast above which an area holds an animal (`CONTRAST_LIMIT_CORRIDOR` / `CONTRAST_LIMIT_BOX`, 0.25 by default, see [Contrast](#contrast)).
 
 Below them, each panel shows what the camera reports for the last frame: its exposure time and analogue gain, both chosen by its automatic exposure. There are no exposure controls: the detection does not depend on the exposure.

@@ -13,9 +13,9 @@ On a recorded video or a saved frame (no camera controls):
     python -m village.scripts.light_inspector --image frame.png
 
 Drag on the image to draw the area. The dark group of Otsu's split is
-painted in red only if it looks like an object: the heterogeneity of the
+painted in red only if it looks like an object: the contrast of the
 area (1 - median of the dark group / median of the bright group) above the
-"object if heterogeneity above" value. "Save frame"
+"object if contrast above" value. "Save frame"
 writes the grayscale frame (PNG) and the settings and statistics (JSON) to
 --out.
 """
@@ -66,9 +66,9 @@ MANUAL_COLOR = QColor(255, 150, 0)
 
 OVERLAY_NONE = "none"
 
-# the dark group of Otsu's split is an object if the heterogeneity of the
+# the dark group of Otsu's split is an object if the contrast of the
 # area is above this (changeable in the window)
-HETEROGENEITY_LIMIT = 0.25
+CONTRAST_LIMIT_DEFAULT = 0.25
 OVERLAY_OTSU = "Otsu dark group"
 OVERLAY_MANUAL = "manual threshold"
 
@@ -384,7 +384,7 @@ def format_stats(
     area: tuple[int, int, int, int],
     manual: int,
     manual_count: int,
-    heterogeneity_limit: float,
+    contrast_limit: float,
 ) -> str:
     a = stats.all
     p = stats.percentiles
@@ -424,13 +424,12 @@ def format_stats(
         f"  Otsu eta      {split.eta:6.2f}   (0 to 1)",
         f"  valley depth  {split.valley_depth:6.2f}   (0 no valley, 1 empty valley)",
         "",
-        f"  heterogeneity, medians  {split.heterogeneity:5.2f}"
-        "   (1 - dark / bright)",
-        f"  heterogeneity, means    {split.mean_heterogeneity:5.2f}",
+        f"  contrast, medians  {split.contrast:5.2f}" "   (1 - dark / bright)",
+        f"  contrast, means    {split.mean_contrast:5.2f}",
         (
-            f"  --> OBJECT (heterogeneity > {heterogeneity_limit:.2f})"
-            if split.heterogeneity > heterogeneity_limit
-            else f"  --> no object (heterogeneity <= {heterogeneity_limit:.2f})"
+            f"  --> OBJECT (contrast > {contrast_limit:.2f})"
+            if split.contrast > contrast_limit
+            else f"  --> no object (contrast <= {contrast_limit:.2f})"
         ),
     ]
     return "\n".join(lines)
@@ -543,13 +542,13 @@ class LightInspector(QWidget):
         grid.addWidget(self.overlay_combo, row, 1)
         row += 1
 
-        self.heterogeneity_spin = QDoubleSpinBox()
-        self.heterogeneity_spin.setRange(0.0, 1.0)
-        self.heterogeneity_spin.setSingleStep(0.01)
-        self.heterogeneity_spin.setValue(HETEROGENEITY_LIMIT)
-        self.heterogeneity_spin.valueChanged.connect(self._force_text)
-        grid.addWidget(QLabel("object if heterogeneity above"), row, 0)
-        grid.addWidget(self.heterogeneity_spin, row, 1)
+        self.contrast_spin = QDoubleSpinBox()
+        self.contrast_spin.setRange(0.0, 1.0)
+        self.contrast_spin.setSingleStep(0.01)
+        self.contrast_spin.setValue(CONTRAST_LIMIT_DEFAULT)
+        self.contrast_spin.valueChanged.connect(self._force_text)
+        grid.addWidget(QLabel("object if contrast above"), row, 0)
+        grid.addWidget(self.contrast_spin, row, 1)
         row += 1
 
         self.log_box = QCheckBox("histogram in log scale")
@@ -624,12 +623,12 @@ class LightInspector(QWidget):
         stats = area_stats(roi)
         self._stats = stats
         manual = self.manual_spin.value()
-        heterogeneity_limit = self.heterogeneity_spin.value()
+        contrast_limit = self.contrast_spin.value()
         split = stats.split
         otsu = split.threshold if split is not None else None
         # the dark group is an object only if it is dark enough compared with
         # the bright group
-        is_object = split is not None and split.heterogeneity > heterogeneity_limit
+        is_object = split is not None and split.contrast > contrast_limit
 
         overlay = self.overlay_combo.currentText()
         mask = None
@@ -654,7 +653,7 @@ class LightInspector(QWidget):
             manual_count = int(stats.histogram[: manual + 1].sum())
             self.stats_label.setText(
                 format_stats(
-                    stats, self.view.area, manual, manual_count, heterogeneity_limit
+                    stats, self.view.area, manual, manual_count, contrast_limit
                 )
             )
             self.reported_label.setText(self._reported_text(metadata))
@@ -685,7 +684,7 @@ class LightInspector(QWidget):
         info: dict[str, Any] = {
             "area": list(self.view.area),
             "manual_threshold": self.manual_spin.value(),
-            "object_if_heterogeneity_above": self.heterogeneity_spin.value(),
+            "object_if_contrast_above": self.contrast_spin.value(),
             "camera_reports": {
                 key: self._metadata[key]
                 for key in (
