@@ -12,8 +12,11 @@ On a recorded video or a saved frame (no camera controls):
     python -m village.scripts.light_inspector --video CORRIDOR.mp4
     python -m village.scripts.light_inspector --image frame.png
 
-Drag on the image to draw the area. "Save frame" writes the grayscale frame
-(PNG) and the settings and statistics (JSON) to --out.
+Drag on the image to draw the area. The dark group of Otsu's split is
+painted in red only if it looks like an object: its median / the median of
+the bright group below the "object if median ratio below" value. "Save frame"
+writes the grayscale frame (PNG) and the settings and statistics (JSON) to
+--out.
 """
 
 import argparse
@@ -61,6 +64,10 @@ OTSU_COLOR = QColor(220, 0, 0)
 MANUAL_COLOR = QColor(255, 150, 0)
 
 OVERLAY_NONE = "none"
+
+# the dark group of Otsu's split is an object if its median / the median of
+# the bright group is below this (changeable in the window)
+RATIO_LIMIT = 0.75
 OVERLAY_OTSU = "Otsu dark group"
 OVERLAY_MANUAL = "manual threshold"
 
@@ -372,7 +379,11 @@ class HistogramView(QWidget):
 
 
 def format_stats(
-    stats: AreaStats, area: tuple[int, int, int, int], manual: int, manual_count: int
+    stats: AreaStats,
+    area: tuple[int, int, int, int],
+    manual: int,
+    manual_count: int,
+    ratio_limit: float,
 ) -> str:
     a = stats.all
     p = stats.percentiles
@@ -411,7 +422,14 @@ def format_stats(
         f"  Ashman D      {split.ashman_d:6.2f}   (> 2: separate groups)",
         f"  Otsu eta      {split.eta:6.2f}   (0 to 1)",
         f"  valley depth  {split.valley_depth:6.2f}   (0 no valley, 1 empty valley)",
-        f"  dark mean / bright median  {d.mean / max(b.median, 1):.2f}",
+        "",
+        f"  dark / bright, means    {split.mean_ratio:5.2f}",
+        f"  dark / bright, medians  {split.median_ratio:5.2f}",
+        (
+            f"  --> OBJECT (median ratio < {ratio_limit:.2f})"
+            if split.median_ratio < ratio_limit
+            else f"  --> no object (median ratio >= {ratio_limit:.2f})"
+        ),
     ]
     return "\n".join(lines)
 
@@ -523,6 +541,15 @@ class LightInspector(QWidget):
         grid.addWidget(self.overlay_combo, row, 1)
         row += 1
 
+        self.ratio_spin = QDoubleSpinBox()
+        self.ratio_spin.setRange(0.0, 1.0)
+        self.ratio_spin.setSingleStep(0.01)
+        self.ratio_spin.setValue(RATIO_LIMIT)
+        self.ratio_spin.valueChanged.connect(self._force_text)
+        grid.addWidget(QLabel("object if median ratio below"), row, 0)
+        grid.addWidget(self.ratio_spin, row, 1)
+        row += 1
+
         self.log_box = QCheckBox("histogram in log scale")
         self.log_box.setChecked(True)
         self.log_box.toggled.connect(self._log_changed)
@@ -595,11 +622,16 @@ class LightInspector(QWidget):
         stats = area_stats(roi)
         self._stats = stats
         manual = self.manual_spin.value()
-        otsu = stats.split.threshold if stats.split is not None else None
+        ratio_limit = self.ratio_spin.value()
+        split = stats.split
+        otsu = split.threshold if split is not None else None
+        # the dark group is an object only if it is dark enough compared with
+        # the bright group
+        is_object = split is not None and split.median_ratio < ratio_limit
 
         overlay = self.overlay_combo.currentText()
         mask = None
-        if overlay == OVERLAY_OTSU and otsu is not None:
+        if overlay == OVERLAY_OTSU and is_object:
             mask = roi <= otsu
         elif overlay == OVERLAY_MANUAL:
             mask = roi <= manual
@@ -612,14 +644,14 @@ class LightInspector(QWidget):
         ]
         if otsu is not None:
             lines.append((float(otsu), OTSU_COLOR, "Otsu"))
-        self.histogram.set_data(stats.histogram, otsu, lines)
+        self.histogram.set_data(stats.histogram, otsu if is_object else None, lines)
 
         now = time.monotonic()
         if now - self._last_text >= TEXT_REFRESH_S:
             self._last_text = now
             manual_count = int(stats.histogram[: manual + 1].sum())
             self.stats_label.setText(
-                format_stats(stats, self.view.area, manual, manual_count)
+                format_stats(stats, self.view.area, manual, manual_count, ratio_limit)
             )
             self.reported_label.setText(self._reported_text(metadata))
 
@@ -649,6 +681,7 @@ class LightInspector(QWidget):
         info: dict[str, Any] = {
             "area": list(self.view.area),
             "manual_threshold": self.manual_spin.value(),
+            "object_if_median_ratio_below": self.ratio_spin.value(),
             "camera_reports": {
                 key: self._metadata[key]
                 for key in (
