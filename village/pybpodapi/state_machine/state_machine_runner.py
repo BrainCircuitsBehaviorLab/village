@@ -12,6 +12,7 @@ class StateMachineRunner(StateMachineBuilder):
 
     :ivar bool is_running: Whether this state machine is being run on bpod hardware
     :ivar int current_state: Holds state machine current state while running
+    :ivar int previous_state: State before the current one ('>back' returns to it)
     """
 
     def __init__(self, bpod):
@@ -20,6 +21,9 @@ class StateMachineRunner(StateMachineBuilder):
         self.is_running = False  # type: bool
 
         self.current_state = 0  # type: int
+
+        # State before the current one: where '>back' returns to
+        self.previous_state = 0  # type: int
 
     @property
     def is_running(self):

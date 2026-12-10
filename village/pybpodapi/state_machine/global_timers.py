@@ -32,10 +32,14 @@ class GlobalTimers:
         self.loop_intervals = [0] * n_global_timers
         self.send_events = [1] * n_global_timers
 
+        # True for every timer configured with set_global_timer
+        self.is_set = [False] * n_global_timers
+
         self.max_size = n_global_timers
 
     def get_max_index_used(self):
+        """Index of the last timer configured (or with a duration), or None."""
         for i in range(self.max_size - 1, -1, -1):
-            if self.timers[i] != 0:
+            if self.is_set[i] or self.timers[i] != 0:
                 return i
         return None

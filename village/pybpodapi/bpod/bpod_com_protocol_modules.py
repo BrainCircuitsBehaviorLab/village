@@ -30,21 +30,32 @@ class BpodCOMProtocolModules(BpodCOMProtocol):
     """
 
     def _bpodcom_get_modules_info(self, hardware):
+        """
+        Reads the modules connected to the state machine and assigns event
+        codes to every serial channel with the '%' message.
 
+        Follows the Bpod software (LoadModules.m): every serial channel starts
+        with an equal share of the max_serial_events codes, and a module that
+        requests more takes them from disconnected modules, valve modules or
+        modules that requested fewer than their share, starting from the last
+        module. The USB channel ('X') gets the codes the modules do not use
+        (its soft codes) and the second USB channel ('Z', firmware v23) none:
+        VILLAGE does not use it, and the firmware then ignores any byte that
+        arrives there.
+        """
         bpod_modules = BpodModules(self)  # type: BpodModules
 
-        input_modules = [inp for inp in hardware.inputs if inp == "U"]
-        n_modules = len(input_modules)
-        n_serial_events = int(hardware.max_serial_events / (n_modules + 1))
+        n_modules = hardware.inputs.count("U")
+        n_serial_channels = sum(1 for c in hardware.inputs if c in ("U", "X", "Z"))
+        n_serial_events = hardware.max_serial_events // n_serial_channels
 
         self._arcom.write_char(SendMessageHeader.GET_MODULES)
         time.sleep(0.3)
 
-        modules_requested_events = np.array([0] * n_modules)
-
+        modules_requested_events = [0] * n_modules
         names = {}
 
-        if self._arcom.bytes_available() > 1:
+        try:
             for i in range(n_modules):
                 connected = self._arcom.read_uint8() == 1
                 firmware_version = None
@@ -54,8 +65,7 @@ class BpodCOMProtocolModules(BpodCOMProtocol):
                 if connected:
                     firmware_version = self._arcom.read_uint32()
                     name_length = self._arcom.read_uint8()
-                    name_string = self._arcom.read_char_array(name_length)
-                    name_string = "".join(name_string)
+                    name_string = "".join(self._arcom.read_char_array(name_length))
 
                     if name_string not in names:
                         names[name_string] = 0
@@ -71,7 +81,6 @@ class BpodCOMProtocolModules(BpodCOMProtocol):
                             modules_requested_events[i] = self._arcom.read_uint8()
 
                         elif param_type == ReceiveMessageHeader.MODULE_EVENT_NAMES:
-
                             n_event_names = self._arcom.read_uint8()
                             for _ in range(n_event_names):
                                 n_chars = self._arcom.read_uint8()
@@ -98,55 +107,66 @@ class BpodCOMProtocolModules(BpodCOMProtocol):
                     n_serial_events,
                     serial_port=i + 1,
                 )
+        except OSError as e:
+            raise BpodErrorException(
+                "Error requesting module information: "
+                "the state machine did not return enough data."
+            ) from e
 
-        if (
-            modules_requested_events.sum() + n_serial_events
-        ) > hardware.max_serial_events:
+        n_events = [n_serial_events] * n_modules
+        for i, module in enumerate(bpod_modules):
+            if not module.connected:
+                continue
+            n_to_reassign = max(0, modules_requested_events[i] - n_events[i])
+            n_events[i] = max(n_events[i], modules_requested_events[i])
+            index = n_modules - 1
+            while n_to_reassign > 0:
+                if index < 0:
+                    raise BpodErrorException(
+                        "Error: Connected modules requested too many events."
+                    )
+                other = bpod_modules[index]
+                if not other.connected or "ValveModule" in other.name:
+                    n_free = n_events[index]
+                elif modules_requested_events[index] > 0:
+                    n_free = n_events[index] - modules_requested_events[index]
+                else:
+                    n_free = 0
+                if index != i and n_free > 0:
+                    taken = min(n_free, n_to_reassign)
+                    n_events[index] -= taken
+                    n_to_reassign -= taken
+                index -= 1
+
+        for module, n in zip(bpod_modules, n_events, strict=True):
+            module.n_serial_events = n
+
+        n_soft_codes = hardware.max_serial_events - sum(n_events)
+        if n_soft_codes < 0:
             raise BpodErrorException(
                 "Error: Connected modules requested too many events."
             )
 
-        for i, module in enumerate(bpod_modules):
-            if module.connected:
+        # One value per serial channel, in the order of the hardware
+        # description. The firmware reads exactly that many (from v23 the
+        # second USB channel 'Z' included) and, if one is missing, waits 1 s
+        # for it, racing the 1 s serial timeout here.
+        assignment = []
+        uart_events = iter(n_events)
+        for channel in hardware.inputs:
+            if channel == "U":
+                assignment.append(next(uart_events))
+            elif channel == "X":
+                assignment.append(n_soft_codes)
+            elif channel == "Z":
+                assignment.append(0)
 
-                if modules_requested_events[i] > module.n_serial_events:
-                    n_to_reassign = modules_requested_events[i] - module.n_serial_events
-                    module.n_serial_events = modules_requested_events[i]
-                else:
-                    n_to_reassign = 0
-
-                index = n_modules - 1
-                while n_to_reassign > 0:
-                    if bpod_modules[index].n_serial_events >= n_to_reassign:
-                        bpod_modules[index].n_serial_events = (
-                            bpod_modules[index].n_serial_events - n_to_reassign
-                        )
-                        n_to_reassign = 0
-                    else:
-                        n_to_reassign = (
-                            n_to_reassign - bpod_modules[index].n_serial_events
-                        )
-                        bpod_modules[index].n_serial_events = 0
-                    index -= 1
-
-        n_serial_events_array = [m.n_serial_events for m in bpod_modules]
-        n_soft_codes = hardware.max_serial_events - sum(n_serial_events_array)
-        # The firmware reads one event count per serial channel: every module
-        # ('U'), the USB channel ('X') and, from firmware v23, the second USB
-        # channel ('Z'). 'Z' gets no events, so the numbering does not change.
-        # Without its value the firmware waits 1 s for the missing byte before
-        # replying, racing the 1 s serial timeout here: the connection then
-        # fails or the following replies are read out of step.
-        n_z_channels = hardware.inputs.count("Z")
-
-        bytes2send = ArduinoTypes.get_uint8_array(
-            [ord("%")] + n_serial_events_array + [n_soft_codes] + [0] * n_z_channels
-        )
+        bytes2send = ArduinoTypes.get_uint8_array([ord("%")] + assignment)
 
         self._arcom.write_array(bytes2send)
         res = self._arcom.read_uint8()
 
-        if not res:
+        if res != 1:
             raise BpodErrorException(
                 "Error: Failed to configure module event assignment."
             )

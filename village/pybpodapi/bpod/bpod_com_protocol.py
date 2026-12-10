@@ -1,5 +1,6 @@
 # mypy: ignore-errors
 import logging
+import time
 
 from village.pybpodapi.bpod.bpod_base import BpodBase, BpodErrorException
 from village.pybpodapi.bpod_modules.bpod_module import BpodModule
@@ -53,7 +54,8 @@ class BpodCOMProtocol(BpodBase):
         self.bpod_com_ready = False
 
         # used to keep the list of msg ids sent using the load_serial_message function
-        self.msg_id_list = [False for i in range(255)]
+        # (indexed by message id, 1-255; index 0 is unused)
+        self.msg_id_list = [False for i in range(256)]
 
         if self.serial_port:
             self.open()
@@ -82,6 +84,15 @@ class BpodCOMProtocol(BpodBase):
             channel_number = self.hardware.channels.input_channel_names.index(
                 input_channel_name
             )
+            inputs = self.hardware.inputs
+            channel_type_code = (
+                inputs[channel_number] if channel_number < len(inputs) else None
+            )
+            if channel_type_code in ("B", "W") and self.hardware.machine_type > 1:
+                # From Bpod 0.7 on, BNC and wire inputs go through inverting
+                # optoisolators: the firmware reads 0 as high (BNC1High) and 1
+                # as low. value is the logical level (1 = high).
+                value = 0 if value else 1
             try:
                 self._bpodcom_override_input_state(channel_number, value)
             except Exception as e:
@@ -147,6 +158,20 @@ class BpodCOMProtocol(BpodBase):
 
         logger.debug("Requesting handshake (%s)", SendMessageHeader.HANDSHAKE)
 
+        # As the Bpod software does (Connect2BpodSM.m): stop a trial the Bpod
+        # may still be running ('X'; Bpod 2.x boards are externally powered
+        # and keep running after a session that ended abruptly), disconnect
+        # ('Z') and connect ('6'), then discard everything it sent meanwhile
+        # (trial data, replies, and the discovery bytes it sends every 100 ms
+        # while waiting for a connection) before the real handshake.
+        self._arcom.write_char(
+            SendMessageHeader.EXIT_AND_RETURN
+            + SendMessageHeader.DISCONNECT
+            + SendMessageHeader.HANDSHAKE
+        )
+        time.sleep(0.5)
+        self._arcom.serial_object.reset_input_buffer()
+
         self._arcom.write_char(SendMessageHeader.HANDSHAKE)
 
         response = self._arcom.read_char()  # Receive response
@@ -185,7 +210,7 @@ class BpodCOMProtocol(BpodBase):
         logger.debug("Resetting clock")
 
         self._arcom.write_char(SendMessageHeader.RESET_CLOCK)
-        return self._arcom.read_byte() == bytes(1)
+        return self._arcom.read_uint8() == 1
 
     def _bpodcom_stop_trial(self):
         """
@@ -248,6 +273,7 @@ class BpodCOMProtocol(BpodBase):
         max_serial_events = self._arcom.read_uint8()  # type: int
         logger.debug("Read number of events per serial channel: %s", max_serial_events)
 
+        serial_message_max_bytes = 3  # firmware v22 does not send it
         if hardware.firmware_version >= 23:
             serial_message_max_bytes = self._arcom.read_uint8()
             logger.debug("Read serial message max bytes: %s", serial_message_max_bytes)
@@ -276,6 +302,7 @@ class BpodCOMProtocol(BpodBase):
         hardware.max_states = max_states
         hardware.cycle_period = cycle_period
         hardware.max_serial_events = max_serial_events
+        hardware.serial_message_max_bytes = serial_message_max_bytes
         hardware.n_global_timers = n_global_timers
         hardware.n_global_counters = n_global_counters
         hardware.n_conditions = n_conditions
@@ -295,14 +322,18 @@ class BpodCOMProtocol(BpodBase):
         ###### set inputs enabled or disabled ######################
         hardware.inputs_enabled = [0] * len(hardware.inputs)
 
+        def is_on(setting):
+            # settings give Active members; plain "ON" strings are accepted too
+            return getattr(setting, "value", setting) == Active.ON.value
+
         for j, i in enumerate(hardware.bnc_inputports_indexes):
-            hardware.inputs_enabled[i] = self.bnc_ports[j] == Active.ON
+            hardware.inputs_enabled[i] = int(is_on(self.bnc_ports[j]))
 
         for i in hardware.wired_inputports_indexes:
-            hardware.inputs_enabled[i] = False
+            hardware.inputs_enabled[i] = 0
 
         for j, i in enumerate(hardware.behavior_inputports_indexes):
-            hardware.inputs_enabled[i] = self.behavior_ports[j] == Active.ON
+            hardware.inputs_enabled[i] = int(is_on(self.behavior_ports[j]))
 
         logger.debug("Requesting ports enabling (%s)", SendMessageHeader.ENABLE_PORTS)
         logger.debug(
@@ -457,7 +488,10 @@ class BpodCOMProtocol(BpodBase):
         trial_end_timestamp = trial_end_micros / float(
             self.hardware.DEFAULT_FREQUENCY_DIVIDER
         )
-        trial_time_from_micros = trial_end_timestamp - self.raspberry_trial_start
+        trial_start_timestamp = self.trial_start_micros / float(
+            self.hardware.DEFAULT_FREQUENCY_DIVIDER
+        )
+        trial_time_from_micros = trial_end_timestamp - trial_start_timestamp
         trial_time_from_cycles = n_hw_timer_cyles / self.hardware.cycle_frequency
         discrepancy = abs(trial_time_from_micros - trial_time_from_cycles) * 1000
 
@@ -547,18 +581,25 @@ class BpodCOMProtocol(BpodBase):
         if isinstance(serial_channel, BpodModule):
             serial_channel = serial_channel.serial_port
 
-        self.msg_id_list[message_id] = True
+        # The firmware stores messages of up to serial_message_max_bytes bytes
+        # (3 on firmware v22 and on Bpod 0.5-1.0; 5 on Bpod 2.x with v23), with
+        # message ids up to its number of states (128 on Bpod 0.5).
+        max_bytes = self.hardware.serial_message_max_bytes
+        max_id = min(255, self.hardware.max_states)
 
-        if len(serial_message) > 3:
+        if len(serial_message) > max_bytes:
             raise BpodErrorException(
-                "Error: Serial messages cannot be more than 3 bytes in length."
+                f"Error: Serial messages cannot be more than {max_bytes} bytes "
+                "in length."
             )
 
-        if not (1 <= message_id <= 255):
+        if not (1 <= message_id <= max_id):
             raise BpodErrorException(
-                "Error: Bpod can store 255 serial msgs. "
+                f"Error: Bpod can store {max_id} serial msgs. "
                 f"You used message_id {message_id}"
             )
+
+        self.msg_id_list[message_id] = True
 
         message_container = [
             serial_channel - 1,

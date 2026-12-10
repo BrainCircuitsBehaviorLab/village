@@ -33,8 +33,10 @@ class ArduinoTypes:
             return ArduinoTypes.get_uint8_array(array)
         elif dtype == ArduinoTypes.UINT16:
             return ArduinoTypes.get_uint16_array(array)
-        elif dtype == ArduinoTypes.UINT32 or dtype == ArduinoTypes.FLOAT:
+        elif dtype == ArduinoTypes.UINT32:
             return ArduinoTypes.get_uint32_array(array)
+        elif dtype == ArduinoTypes.FLOAT32:
+            return ArduinoTypes.get_float32_array(array)
         else:
             return None
 
@@ -53,6 +55,10 @@ class ArduinoTypes:
     @staticmethod
     def get_uint32_array(array):
         return np.array(array, dtype=str(ArduinoTypes.UINT32)).tobytes()
+
+    @staticmethod
+    def get_float32_array(array):
+        return np.array(array, dtype="<f4").tobytes()
 
     @staticmethod
     def get_float(value):
@@ -79,9 +85,17 @@ class ArduinoTypes:
         return struct.unpack("<Q", message_bytes)[0]
 
 
+class BpodReadTimeout(serial.SerialException):
+    """The Bpod sent fewer bytes than expected before the serial timeout."""
+
+
 class ArCOM:
     """
     ArCOM is an interface to simplify data transactions between Arduino and Python.
+
+    Every read waits for all the bytes it asks for and raises BpodReadTimeout
+    if they do not arrive before the serial timeout. A short read used to come
+    back as zeros, and the replies that followed were then read out of step.
     """
 
     def open(self, serial_port, baudrate=115200, timeout=1):
@@ -100,14 +114,19 @@ class ArCOM:
 
     def bytes_available(self):
         """
+        Number of bytes waiting in the input buffer.
 
-        :return:
+        Raises serial.SerialException if the Bpod is no longer connected, so
+        that the caller can report the disconnection.
         """
         try:
-            return self.serial_object.inWaiting()
-        except:  # noqa: E722
-            print("Bpod connection ERROR. Check USB cable.")
-            # return self.serial_object.inWaiting()
+            return self.serial_object.in_waiting
+        except serial.SerialException:
+            raise
+        except OSError as e:
+            raise serial.SerialException(
+                "Bpod connection error. Check the USB cable."
+            ) from e
 
     def write_char(self, value):
         self.serial_object.write(str.encode(value))
@@ -115,88 +134,73 @@ class ArCOM:
     def write_array(self, array):
         self.serial_object.write(array)
 
+    def read_exact(self, size):
+        """Reads size bytes, raising BpodReadTimeout if fewer arrive."""
+        data = self.serial_object.read(size)
+        if len(data) != size:
+            raise BpodReadTimeout(
+                f"Bpod did not reply in time: expected {size} bytes, got {len(data)}"
+            )
+        return data
+
     def read_byte(self):
-        message_bytes = self.serial_object.read(ArduinoTypes.BYTE.size)
-        return message_bytes
+        return self.read_exact(ArduinoTypes.BYTE.size)
 
     def read_char(self):
-        message_bytes = self.serial_object.read(ArduinoTypes.CHAR.size)
-
-        return message_bytes.decode("utf-8")
+        # latin-1 maps every byte to a character: a stray non-ASCII byte (e.g.
+        # the 222 the Bpod sends while waiting for a connection) is returned
+        # instead of raising UnicodeDecodeError.
+        return self.read_exact(ArduinoTypes.CHAR.size).decode("latin-1")
 
     def read_uint8(self):
-        return int.from_bytes(
-            self.serial_object.read(ArduinoTypes.UINT8.size), byteorder="little"
-        )
+        return self.read_exact(ArduinoTypes.UINT8.size)[0]
 
     def read_uint16(self):
         return int.from_bytes(
-            self.serial_object.read(ArduinoTypes.UINT16.size), byteorder="little"
+            self.read_exact(ArduinoTypes.UINT16.size), byteorder="little"
         )
 
     def read_uint32(self):
         return int.from_bytes(
-            self.serial_object.read(ArduinoTypes.UINT32.size), byteorder="little"
+            self.read_exact(ArduinoTypes.UINT32.size), byteorder="little"
         )
 
     def read_uint64(self):
         return int.from_bytes(
-            self.serial_object.read(ArduinoTypes.UINT64.size), byteorder="little"
+            self.read_exact(ArduinoTypes.UINT64.size), byteorder="little"
         )
 
     def read_float32(self):
-        return struct.unpack("<f", self.serial_object.read(ArduinoTypes.FLOAT32.size))[
-            0
-        ]
+        return struct.unpack("<f", self.read_exact(ArduinoTypes.FLOAT32.size))[0]
 
     ##############################################################
     ## READ ARRAY ################################################
     ##############################################################
 
     def read_bytes_array(self, array_len=1):
-        data = self.serial_object.read(array_len)
-        if len(data) != array_len:
-            raise OSError(
-                f"read_bytes_array: expected {array_len} bytes, got {len(data)}"
-            )
+        data = self.read_exact(array_len)
         return [bytes([b]) for b in data]
 
     def read_char_array(self, array_len=1):
-        message_array = []
-        for _ in range(array_len):
-            message_bytes = self.read_char()
-            message_array.append(message_bytes)
-
-        return message_array
+        return list(self.read_exact(array_len).decode("latin-1")) if array_len else []
 
     def read_uint8_array(self, array_len=1):
-        message_array = []
-        for _ in range(array_len):
-            message_bytes = self.read_uint8()
-            message_array.append(message_bytes)
-
-        return message_array
+        return list(self.read_exact(array_len)) if array_len else []
 
     def read_uint16_array(self, array_len=1):
-        message_array = []
-        for _ in range(array_len):
-            message_bytes = self.read_uint16()
-            message_array.append(message_bytes)
-
-        return message_array
+        if not array_len:
+            return []
+        data = self.read_exact(array_len * ArduinoTypes.UINT16.size)
+        return list(struct.unpack(f"<{array_len}H", data))
 
     def read_uint32_array(self, array_len=1):
-        message_array = []
-        for _ in range(array_len):
-            message_bytes = self.read_uint32()
-            message_array.append(message_bytes)
-
-        return message_array
+        if not array_len:
+            return []
+        data = self.read_exact(array_len * ArduinoTypes.UINT32.size)
+        return list(struct.unpack(f"<{array_len}L", data))
 
     def read_float32_array(self, array_len=1):
-        message_array = []
-        for _ in range(array_len):
-            message_bytes = self.read_float32()
-            message_array.append(message_bytes)
-
-        return message_array
+        if not array_len:
+            return []
+        data = self.read_exact(array_len * ArduinoTypes.FLOAT32.size)
+        return list(struct.unpack(f"<{array_len}f", data))

@@ -134,6 +134,13 @@ class StateMachineBase:
         if state_change_conditions is None:
             state_change_conditions = {}
 
+        max_states = min(self.hardware.max_states, 255)
+        if state_name not in self.manifest and len(self.manifest) >= max_states:
+            raise SMAError(
+                f"Error creating state: {state_name}. "
+                f"This state machine accepts at most {max_states} states."
+            )
+
         if state_name not in self.manifest:
             self.state_names.append(state_name)
             self.manifest.append(state_name)
@@ -215,50 +222,67 @@ class StateMachineBase:
                 )
 
         output_actions = [parse_output_to_tuple(item) for item in output_actions]
+        positions = self.hardware.channels.events_positions
 
         for action_name, action_value in output_actions:
-            if action_name == "Valve":
-                output_code = self.hardware.channels.output_channel_names.index(
-                    "Valve" + str(action_value)
-                )
-                output_value = 1
-
-            else:
-                try:
+            try:
+                if action_name == "Valve":
+                    output_code = self.hardware.channels.output_channel_names.index(
+                        "Valve" + str(action_value)
+                    )
+                    output_value = 1
+                else:
                     output_code = self.hardware.channels.output_channel_names.index(
                         action_name
                     )
-                except Exception as e:
-                    raise SMAError(
-                        "Error creating state: "
-                        + state_name
-                        + ". "
-                        + action_name
-                        + " is an invalid output name."
-                    ) from e
+                    output_value = action_value
+            except ValueError as e:
+                raise SMAError(
+                    "Error creating state: "
+                    + state_name
+                    + ". "
+                    + str(action_name)
+                    + " is an invalid output name."
+                ) from e
 
-                output_value = action_value
-
-            if action_name == "GlobalCounterReset":
-                self.global_counters.reset_matrix[output_value] = 1
-
-            # For backwards compatibility, integers specifying global timers
-            # convert to equivalent binary decimals.
-            # To specify binary, use a string of bits.
-            if (
-                output_code
-                == self.hardware.channels.events_positions.globalTimerTrigger
-            ):
-                self.global_timers.triggers_matrix[state_name_idx] = 2 ** (
-                    output_value - 1
-                )
-
-            if output_code == self.hardware.channels.events_positions.globalTimerCancel:
-                self.global_timers.cancels_matrix[output_value - 1] = 1
-
-            self.output_matrix[state_name_idx].append((output_code, output_value))
+            # The virtual outputs are sent apart from the output matrix, one
+            # value per state, as in the Bpod software (AddState.m):
+            if output_code == positions.globalTimerTrigger:
+                # bits of the timers to trigger when the state is entered
+                self.global_timers.triggers_matrix[
+                    state_name_idx
+                ] |= self._global_timer_bits(output_value)
+            elif output_code == positions.globalTimerCancel:
+                # bits of the timers to cancel when the state is entered
+                self.global_timers.cancels_matrix[
+                    state_name_idx
+                ] |= self._global_timer_bits(output_value)
+            elif output_code == positions.globalCounterReset:
+                # number of the counter (1 = first) to reset when the state
+                # is entered
+                self.global_counters.reset_matrix[state_name_idx] = int(output_value)
+            else:
+                self.output_matrix[state_name_idx].append((output_code, output_value))
 
         self.total_states_added += 1
+
+    @staticmethod
+    def _global_timer_bits(value):
+        """
+        Bits of the global timers given to GlobalTimerTrig or GlobalTimerCancel.
+
+        As in the Bpod software, a number is a timer number (1 = first timer)
+        and a string of bits a set of timers ("101" = timers 1 and 3).
+
+        0 (or less) is no timer, as in earlier versions of VILLAGE, so that
+        tasks that use it to mean "no timer" keep working.
+        """
+        if isinstance(value, str) and value and set(value) <= {"0", "1"}:
+            return int(value, 2)
+        timer = int(value)
+        if timer < 1:
+            return 0
+        return 2 ** (timer - 1)
 
     def set_global_timer_legacy(self, timer_id=None, timer_duration=None):
         """
@@ -268,6 +292,7 @@ class StateMachineBase:
         :param float timer_duration: timer duration in seconds
         """
         self.global_timers.timers[timer_id - 1] = timer_duration
+        self.global_timers.is_set[timer_id - 1] = True
 
     def set_global_timer(
         self,
@@ -316,12 +341,13 @@ class StateMachineBase:
         self.global_timers.loop_mode[index] = loop_mode
         self.global_timers.loop_intervals[index] = loop_intervals
         self.global_timers.send_events[index] = send_events
+        self.global_timers.is_set[index] = True
 
-        if len(self.global_timers.onset_matrix) < index:
-            for _i in range(len(self.global_timers.onset_matrix), index + 1):
-                self.global_timers.onset_matrix.append(0)
-
+        # Bits of other timers to trigger when this one starts. As in the Bpod
+        # software, a string of bits ("011") is converted to its value.
         if oneset_triggers is not None:
+            if isinstance(oneset_triggers, str):
+                oneset_triggers = int(oneset_triggers, 2)
             self.global_timers.onset_matrix[index] = oneset_triggers
 
     def set_global_counter(
@@ -341,6 +367,7 @@ class StateMachineBase:
         event_code = self.hardware.channels.event_names.index(target_event)
         self.global_counters.attached_events[counter_number - 1] = event_code
         self.global_counters.thresholds[counter_number - 1] = threshold
+        self.global_counters.is_set[counter_number - 1] = True
 
     def set_condition(self, condition_number, condition_channel, channel_value):
         """
@@ -355,6 +382,7 @@ class StateMachineBase:
         )
         self.conditions.channels[condition_number - 1] = channel_code
         self.conditions.values[condition_number - 1] = channel_value
+        self.conditions.is_set[condition_number - 1] = True
 
 
 class SMAError(Exception):
