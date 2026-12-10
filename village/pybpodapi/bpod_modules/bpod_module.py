@@ -37,9 +37,10 @@ class BpodModule:
         :param int msg_id: Id of the message to use
         """
         if msg_id is None:
-            for i in range(255):
+            # msg_id_list is indexed by message id (1-255; index 0 is unused)
+            for i in range(1, 256):
                 if not self.bpod_modules.bpod.msg_id_list[i]:
-                    msg_id = i + 1
+                    msg_id = i
                     break
 
         self.bpod_modules.bpod.load_serial_message(self.serial_port, msg_id, msg)
@@ -83,7 +84,7 @@ class BpodModule:
         self.bpod_modules.module_write(self, message, ArduinoTypes.UINT32)
 
     def write_float_array(self, message):
-        self.bpod_modules.module_write(self, message, ArduinoTypes.FLOAT)
+        self.bpod_modules.module_write(self, message, ArduinoTypes.FLOAT32)
 
     def read_char_array(self, size=None):
         return self.__read(size, ArduinoTypes.CHAR)
@@ -98,4 +99,4 @@ class BpodModule:
         return self.__read(size, ArduinoTypes.UINT32)
 
     def read_float_array(self, size=None):
-        return self.__read(size, ArduinoTypes.FLOAT)
+        return self.__read(size, ArduinoTypes.FLOAT32)
