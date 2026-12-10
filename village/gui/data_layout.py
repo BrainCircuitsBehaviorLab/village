@@ -740,10 +740,7 @@ class Table(QAbstractTableModel):
 
         if role in (Qt.DisplayRole, Qt.EditRole):
             try:
-                value = self.df.iat[row, col]
-                if pd.isna(value):
-                    return ""
-                return str(value)
+                return utils.cell_text(self.df.iat[row, col])
             except Exception:
                 return QVariant()
 
@@ -1484,11 +1481,20 @@ class DfLayout(Layout):
         self.close_edit_if_not_allowed()
         self.update_data()
         if self.searching == self.previous_searching:
-            # add_rows only refreshes model.df; keep model.complete_df pointing at
-            # the current data object too, so it never goes stale (e.g. a new
-            # session adds a row to sessions_summary)
-            self.model.complete_df = self.complete_df
-            self.model.add_rows(self.df)
+            same_columns = self.df.columns.equals(self.model.df.columns)
+            if same_columns and len(self.df) >= len(self.model.df):
+                # add_rows only refreshes model.df; keep model.complete_df
+                # pointing at the current data object too, so it never goes
+                # stale (e.g. a new session adds a row to sessions_summary)
+                self.model.complete_df = self.complete_df
+                self.model.add_rows(self.df)
+            else:
+                # add_rows can only add rows, so the table is created again, as
+                # when it is opened, if the columns changed or there are fewer
+                # rows: the session in progress has no columns until its first
+                # trial ends, a trial can add a column (an event that had not
+                # happened yet) and a new session starts with no rows
+                self.create_table()
         else:
             self.previous_searching = self.searching
             self.create_table()

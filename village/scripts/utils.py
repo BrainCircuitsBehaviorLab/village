@@ -393,6 +393,20 @@ def validate_subject_name(name: str) -> str | None:
     return None
 
 
+def cell_text(value: Any) -> str:
+    """Returns the text of a cell of the tables of the GUI: empty for a missing
+    value (NaN, None, pd.NA), str(value) for anything else.
+
+    The data of the session in progress is in memory, where the cells of the
+    states, the events and ordered_list_of_events are lists: they are shown as
+    text, as they are saved in the CSV. pd.isna is only asked about single
+    values: for a list it answers element by element, not for the cell.
+    """
+    if pd.api.types.is_scalar(value) and pd.isna(value):
+        return ""
+    return str(value)
+
+
 # not used function
 def reformat_trial_data(
     data: dict, date: str, trial: int, subject: str, task: str, system_name: str
