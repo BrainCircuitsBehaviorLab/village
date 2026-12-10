@@ -597,130 +597,132 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="38">        <span class="k">return</span> <span class="p">(</span><span class="s2">"PA1_Port"</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">channel</span><span class="p">),</span> <span class="n">value</span><span class="p">)</span>
 </span><span data-line="39">
 </span><span data-line="40">    <span class="k">elif</span> <span class="n">bnc_match</span> <span class="o">:=</span> <span class="n">bnc_pattern</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">msg</span><span class="p">):</span>
-</span><span data-line="41">        <span class="n">channel</span><span class="p">,</span> <span class="n">state</span> <span class="o">=</span> <span class="n">bnc_match</span><span class="o">.</span><span class="n">groups</span><span class="p">()</span>
-</span><span data-line="42">        <span class="n">value</span> <span class="o">=</span> <span class="mi">3</span> <span class="k">if</span> <span class="n">state</span> <span class="o">==</span> <span class="s2">"High"</span> <span class="k">else</span> <span class="mi">0</span>
-</span><span data-line="43">        <span class="k">return</span> <span class="p">(</span><span class="s2">"BNC"</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">channel</span><span class="p">),</span> <span class="n">value</span><span class="p">)</span>
-</span><span data-line="44">
-</span><span data-line="45">    <span class="k">elif</span> <span class="n">serial_match</span> <span class="o">:=</span> <span class="n">serial_pattern</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">msg</span><span class="p">):</span>
-</span><span data-line="46">        <span class="n">channel</span><span class="p">,</span> <span class="n">val</span> <span class="o">=</span> <span class="n">serial_match</span><span class="o">.</span><span class="n">groups</span><span class="p">()</span>
-</span><span data-line="47">        <span class="k">return</span> <span class="p">(</span><span class="s2">"Serial"</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">channel</span><span class="p">),</span> <span class="nb">int</span><span class="p">(</span><span class="n">val</span><span class="p">))</span>
-</span><span data-line="48">
-</span><span data-line="49">    <span class="k">else</span><span class="p">:</span>
-</span><span data-line="50">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unrecognized message format: </span><span class="si">{</span><span class="n">msg</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span></div>
+</span><span data-line="41">        <span class="c1"># Logical level (1 = high): manual_override converts it to the value</span>
+</span><span data-line="42">        <span class="c1"># the firmware expects (BNC inputs are inverted from Bpod 0.7 on)</span>
+</span><span data-line="43">        <span class="n">channel</span><span class="p">,</span> <span class="n">state</span> <span class="o">=</span> <span class="n">bnc_match</span><span class="o">.</span><span class="n">groups</span><span class="p">()</span>
+</span><span data-line="44">        <span class="n">value</span> <span class="o">=</span> <span class="mi">1</span> <span class="k">if</span> <span class="n">state</span> <span class="o">==</span> <span class="s2">"High"</span> <span class="k">else</span> <span class="mi">0</span>
+</span><span data-line="45">        <span class="k">return</span> <span class="p">(</span><span class="s2">"BNC"</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">channel</span><span class="p">),</span> <span class="n">value</span><span class="p">)</span>
+</span><span data-line="46">
+</span><span data-line="47">    <span class="k">elif</span> <span class="n">serial_match</span> <span class="o">:=</span> <span class="n">serial_pattern</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">msg</span><span class="p">):</span>
+</span><span data-line="48">        <span class="n">channel</span><span class="p">,</span> <span class="n">val</span> <span class="o">=</span> <span class="n">serial_match</span><span class="o">.</span><span class="n">groups</span><span class="p">()</span>
+</span><span data-line="49">        <span class="k">return</span> <span class="p">(</span><span class="s2">"Serial"</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">channel</span><span class="p">),</span> <span class="nb">int</span><span class="p">(</span><span class="n">val</span><span class="p">))</span>
+</span><span data-line="50">
+</span><span data-line="51">    <span class="k">else</span><span class="p">:</span>
+</span><span data-line="52">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unrecognized message format: </span><span class="si">{</span><span class="n">msg</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span></div>
 
-</span><span data-line="51">
-</span><span data-line="52">
+</span><span data-line="53">
+</span><span data-line="54">
 <div class="viewcode-block" id="parse_output_to_tuple_override">
 <a class="viewcode-back" href="../../../api_generated/village.scripts.parse_bpod_messages.parse_output_to_tuple_override.html#village.scripts.parse_bpod_messages.parse_output_to_tuple_override">[docs]</a>
-</span><span data-line="53"><span class="k">def</span><span class="w"> </span><span class="nf">parse_output_to_tuple_override</span><span class="p">(</span>
-</span><span data-line="54">    <span class="n">message</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span>
-</span><span data-line="55"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
-</span><span data-line="56"><span class="w">    </span><span class="sd">"""Parses a Bpod output message into a structured tuple.</span>
-</span><span data-line="57">
-</span><span data-line="58"><span class="sd">    Args:</span>
-</span><span data-line="59"><span class="sd">        message (str | tuple): The output message to parse.</span>
-</span><span data-line="60">
-</span><span data-line="61"><span class="sd">    Returns:</span>
-</span><span data-line="62"><span class="sd">        tuple[str, Any, int]: A tuple (type, channel, value).</span>
-</span><span data-line="63">
-</span><span data-line="64"><span class="sd">    Raises:</span>
-</span><span data-line="65"><span class="sd">        ValueError: If the message format is unrecognized.</span>
-</span><span data-line="66"><span class="sd">    """</span>
-</span><span data-line="67">    <span class="c1"># Convert the message to string if it's a tuple</span>
-</span><span data-line="68">    <span class="n">msg</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
-</span><span data-line="69">
-</span><span data-line="70">    <span class="c1"># Pattern for ("PWMX", Y) messages (where X is 1-9 and Y is 0-255)</span>
-</span><span data-line="71">    <span class="n">pwm_pattern</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\('PWM([1-9])',\s*([0-9]|[0-9][0-9]{1,2})\)"</span><span class="p">)</span>
-</span><span data-line="72">
-</span><span data-line="73">    <span class="c1"># Pattern for "ValveXOff" messages (where X is 1-8)</span>
-</span><span data-line="74">    <span class="n">valve_off_pattern</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"Valve([1-8])Off"</span><span class="p">)</span>
-</span><span data-line="75">
-</span><span data-line="76">    <span class="c1"># Pattern for "ValveX" messages (where X is 1-8)</span>
-</span><span data-line="77">    <span class="n">valve_pattern</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"Valve([1-8])"</span><span class="p">)</span>
-</span><span data-line="78">
-</span><span data-line="79">    <span class="c1"># Pattern for "BNCXY" (where X is 1-2 and Y is High or Low)</span>
-</span><span data-line="80">    <span class="n">bnc_pattern</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"BNC([0-9])(High|Low)"</span><span class="p">)</span>
-</span><span data-line="81">
-</span><span data-line="82">    <span class="c1"># Pattern for ("SerialX", Y) messages (where X is 1-9 and Y is 0-99)</span>
-</span><span data-line="83">    <span class="n">serial_pattern</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\('Serial([0-9])',\s*([0-9][0-9]?)"</span><span class="p">)</span>
-</span><span data-line="84">
-</span><span data-line="85">    <span class="k">if</span> <span class="n">pwm_match</span> <span class="o">:=</span> <span class="n">pwm_pattern</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">msg</span><span class="p">):</span>
-</span><span data-line="86">        <span class="n">channel</span><span class="p">,</span> <span class="n">val</span> <span class="o">=</span> <span class="n">pwm_match</span><span class="o">.</span><span class="n">groups</span><span class="p">()</span>
-</span><span data-line="87">        <span class="k">return</span> <span class="p">(</span><span class="s2">"PWM"</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">channel</span><span class="p">),</span> <span class="nb">int</span><span class="p">(</span><span class="n">val</span><span class="p">))</span>
-</span><span data-line="88">
-</span><span data-line="89">    <span class="k">elif</span> <span class="n">valve_off_match</span> <span class="o">:=</span> <span class="n">valve_off_pattern</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">msg</span><span class="p">):</span>
-</span><span data-line="90">        <span class="n">channel</span> <span class="o">=</span> <span class="n">valve_off_match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
-</span><span data-line="91">        <span class="k">return</span> <span class="p">(</span><span class="s2">"Valve"</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">channel</span><span class="p">),</span> <span class="mi">0</span><span class="p">)</span>
-</span><span data-line="92">
-</span><span data-line="93">    <span class="k">elif</span> <span class="n">valve_match</span> <span class="o">:=</span> <span class="n">valve_pattern</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">msg</span><span class="p">):</span>
-</span><span data-line="94">        <span class="n">channel</span> <span class="o">=</span> <span class="n">valve_match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
-</span><span data-line="95">        <span class="k">return</span> <span class="p">(</span><span class="s2">"Valve"</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">channel</span><span class="p">),</span> <span class="mi">1</span><span class="p">)</span>
-</span><span data-line="96">
-</span><span data-line="97">    <span class="k">elif</span> <span class="n">bnc_match</span> <span class="o">:=</span> <span class="n">bnc_pattern</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">msg</span><span class="p">):</span>
-</span><span data-line="98">        <span class="n">channel</span><span class="p">,</span> <span class="n">state</span> <span class="o">=</span> <span class="n">bnc_match</span><span class="o">.</span><span class="n">groups</span><span class="p">()</span>
-</span><span data-line="99">        <span class="n">value</span> <span class="o">=</span> <span class="mi">3</span> <span class="k">if</span> <span class="n">state</span> <span class="o">==</span> <span class="s2">"High"</span> <span class="k">else</span> <span class="mi">0</span>
-</span><span data-line="100">        <span class="k">return</span> <span class="p">(</span><span class="s2">"BNC"</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">channel</span><span class="p">),</span> <span class="n">value</span><span class="p">)</span>
-</span><span data-line="101">
-</span><span data-line="102">    <span class="k">elif</span> <span class="n">serial_match</span> <span class="o">:=</span> <span class="n">serial_pattern</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">msg</span><span class="p">):</span>
-</span><span data-line="103">        <span class="n">channel</span><span class="p">,</span> <span class="n">val</span> <span class="o">=</span> <span class="n">serial_match</span><span class="o">.</span><span class="n">groups</span><span class="p">()</span>
-</span><span data-line="104">        <span class="k">return</span> <span class="p">(</span><span class="s2">"Serial"</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">channel</span><span class="p">),</span> <span class="nb">int</span><span class="p">(</span><span class="n">val</span><span class="p">))</span>
-</span><span data-line="105">
-</span><span data-line="106">    <span class="k">else</span><span class="p">:</span>
-</span><span data-line="107">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unrecognized message format: </span><span class="si">{</span><span class="n">msg</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span></div>
+</span><span data-line="55"><span class="k">def</span><span class="w"> </span><span class="nf">parse_output_to_tuple_override</span><span class="p">(</span>
+</span><span data-line="56">    <span class="n">message</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">],</span>
+</span><span data-line="57"><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">,</span> <span class="nb">int</span><span class="p">]:</span>
+</span><span data-line="58"><span class="w">    </span><span class="sd">"""Parses a Bpod output message into a structured tuple.</span>
+</span><span data-line="59">
+</span><span data-line="60"><span class="sd">    Args:</span>
+</span><span data-line="61"><span class="sd">        message (str | tuple): The output message to parse.</span>
+</span><span data-line="62">
+</span><span data-line="63"><span class="sd">    Returns:</span>
+</span><span data-line="64"><span class="sd">        tuple[str, Any, int]: A tuple (type, channel, value).</span>
+</span><span data-line="65">
+</span><span data-line="66"><span class="sd">    Raises:</span>
+</span><span data-line="67"><span class="sd">        ValueError: If the message format is unrecognized.</span>
+</span><span data-line="68"><span class="sd">    """</span>
+</span><span data-line="69">    <span class="c1"># Convert the message to string if it's a tuple</span>
+</span><span data-line="70">    <span class="n">msg</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
+</span><span data-line="71">
+</span><span data-line="72">    <span class="c1"># Pattern for ("PWMX", Y) messages (where X is 1-9 and Y is 0-255)</span>
+</span><span data-line="73">    <span class="n">pwm_pattern</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\('PWM([1-9])',\s*([0-9]|[0-9][0-9]{1,2})\)"</span><span class="p">)</span>
+</span><span data-line="74">
+</span><span data-line="75">    <span class="c1"># Pattern for "ValveXOff" messages (where X is 1-8)</span>
+</span><span data-line="76">    <span class="n">valve_off_pattern</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"Valve([1-8])Off"</span><span class="p">)</span>
+</span><span data-line="77">
+</span><span data-line="78">    <span class="c1"># Pattern for "ValveX" messages (where X is 1-8)</span>
+</span><span data-line="79">    <span class="n">valve_pattern</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"Valve([1-8])"</span><span class="p">)</span>
+</span><span data-line="80">
+</span><span data-line="81">    <span class="c1"># Pattern for "BNCXY" (where X is 1-2 and Y is High or Low)</span>
+</span><span data-line="82">    <span class="n">bnc_pattern</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"BNC([0-9])(High|Low)"</span><span class="p">)</span>
+</span><span data-line="83">
+</span><span data-line="84">    <span class="c1"># Pattern for ("SerialX", Y) messages (where X is 1-9 and Y is 0-99)</span>
+</span><span data-line="85">    <span class="n">serial_pattern</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\('Serial([0-9])',\s*([0-9][0-9]?)"</span><span class="p">)</span>
+</span><span data-line="86">
+</span><span data-line="87">    <span class="k">if</span> <span class="n">pwm_match</span> <span class="o">:=</span> <span class="n">pwm_pattern</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">msg</span><span class="p">):</span>
+</span><span data-line="88">        <span class="n">channel</span><span class="p">,</span> <span class="n">val</span> <span class="o">=</span> <span class="n">pwm_match</span><span class="o">.</span><span class="n">groups</span><span class="p">()</span>
+</span><span data-line="89">        <span class="k">return</span> <span class="p">(</span><span class="s2">"PWM"</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">channel</span><span class="p">),</span> <span class="nb">int</span><span class="p">(</span><span class="n">val</span><span class="p">))</span>
+</span><span data-line="90">
+</span><span data-line="91">    <span class="k">elif</span> <span class="n">valve_off_match</span> <span class="o">:=</span> <span class="n">valve_off_pattern</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">msg</span><span class="p">):</span>
+</span><span data-line="92">        <span class="n">channel</span> <span class="o">=</span> <span class="n">valve_off_match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+</span><span data-line="93">        <span class="k">return</span> <span class="p">(</span><span class="s2">"Valve"</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">channel</span><span class="p">),</span> <span class="mi">0</span><span class="p">)</span>
+</span><span data-line="94">
+</span><span data-line="95">    <span class="k">elif</span> <span class="n">valve_match</span> <span class="o">:=</span> <span class="n">valve_pattern</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">msg</span><span class="p">):</span>
+</span><span data-line="96">        <span class="n">channel</span> <span class="o">=</span> <span class="n">valve_match</span><span class="o">.</span><span class="n">group</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
+</span><span data-line="97">        <span class="k">return</span> <span class="p">(</span><span class="s2">"Valve"</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">channel</span><span class="p">),</span> <span class="mi">1</span><span class="p">)</span>
+</span><span data-line="98">
+</span><span data-line="99">    <span class="k">elif</span> <span class="n">bnc_match</span> <span class="o">:=</span> <span class="n">bnc_pattern</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">msg</span><span class="p">):</span>
+</span><span data-line="100">        <span class="n">channel</span><span class="p">,</span> <span class="n">state</span> <span class="o">=</span> <span class="n">bnc_match</span><span class="o">.</span><span class="n">groups</span><span class="p">()</span>
+</span><span data-line="101">        <span class="n">value</span> <span class="o">=</span> <span class="mi">3</span> <span class="k">if</span> <span class="n">state</span> <span class="o">==</span> <span class="s2">"High"</span> <span class="k">else</span> <span class="mi">0</span>
+</span><span data-line="102">        <span class="k">return</span> <span class="p">(</span><span class="s2">"BNC"</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">channel</span><span class="p">),</span> <span class="n">value</span><span class="p">)</span>
+</span><span data-line="103">
+</span><span data-line="104">    <span class="k">elif</span> <span class="n">serial_match</span> <span class="o">:=</span> <span class="n">serial_pattern</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">msg</span><span class="p">):</span>
+</span><span data-line="105">        <span class="n">channel</span><span class="p">,</span> <span class="n">val</span> <span class="o">=</span> <span class="n">serial_match</span><span class="o">.</span><span class="n">groups</span><span class="p">()</span>
+</span><span data-line="106">        <span class="k">return</span> <span class="p">(</span><span class="s2">"Serial"</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">channel</span><span class="p">),</span> <span class="nb">int</span><span class="p">(</span><span class="n">val</span><span class="p">))</span>
+</span><span data-line="107">
+</span><span data-line="108">    <span class="k">else</span><span class="p">:</span>
+</span><span data-line="109">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Unrecognized message format: </span><span class="si">{</span><span class="n">msg</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span></div>
 
-</span><span data-line="108">
-</span><span data-line="109">
+</span><span data-line="110">
+</span><span data-line="111">
 <div class="viewcode-block" id="parse_output_to_tuple">
 <a class="viewcode-back" href="../../../api_generated/village.scripts.parse_bpod_messages.parse_output_to_tuple.html#village.scripts.parse_bpod_messages.parse_output_to_tuple">[docs]</a>
-</span><span data-line="110"><span class="k">def</span><span class="w"> </span><span class="nf">parse_output_to_tuple</span><span class="p">(</span><span class="n">val</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
-</span><span data-line="111"><span class="w">    </span><span class="sd">"""Parses typical Bpod output strings or tuples into standardized tuples.</span>
-</span><span data-line="112">
-</span><span data-line="113"><span class="sd">    Args:</span>
-</span><span data-line="114"><span class="sd">        val (str | tuple): The output value/message.</span>
-</span><span data-line="115">
-</span><span data-line="116"><span class="sd">    Returns:</span>
-</span><span data-line="117"><span class="sd">        tuple: (Base, Info) parsed structure.</span>
-</span><span data-line="118">
-</span><span data-line="119"><span class="sd">    Raises:</span>
-</span><span data-line="120"><span class="sd">        ValueError: If the input format is invalid.</span>
-</span><span data-line="121"><span class="sd">    """</span>
-</span><span data-line="122">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">val</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">):</span>
-</span><span data-line="123">        <span class="k">return</span> <span class="n">val</span>
-</span><span data-line="124">    <span class="k">else</span><span class="p">:</span>
-</span><span data-line="125">        <span class="n">patterns</span> <span class="o">=</span> <span class="p">[</span>
-</span><span data-line="126">            <span class="p">(</span><span class="sa">r</span><span class="s2">"^Valve(\d+)$"</span><span class="p">,</span> <span class="s2">"Valve"</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">groups</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">groups</span><span class="p">[</span><span class="mi">0</span><span class="p">])),</span>
-</span><span data-line="127">            <span class="p">(</span>
-</span><span data-line="128">                <span class="sa">r</span><span class="s2">"^BNC(\d+)(High|Low)$"</span><span class="p">,</span>
-</span><span data-line="129">                <span class="k">lambda</span> <span class="n">groups</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"BNC</span><span class="si">{</span><span class="n">groups</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
-</span><span data-line="130">                <span class="k">lambda</span> <span class="n">groups</span><span class="p">:</span> <span class="mi">3</span> <span class="k">if</span> <span class="n">groups</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"High"</span> <span class="k">else</span> <span class="mi">0</span><span class="p">,</span>
-</span><span data-line="131">            <span class="p">),</span>
-</span><span data-line="132">            <span class="p">(</span><span class="sa">r</span><span class="s2">"^SoftCode(\d+)$"</span><span class="p">,</span> <span class="s2">"SoftCode"</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">groups</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">groups</span><span class="p">[</span><span class="mi">0</span><span class="p">])),</span>
-</span><span data-line="133">            <span class="p">(</span>
-</span><span data-line="134">                <span class="sa">r</span><span class="s2">"^GlobalTimer(\d+)Trig$"</span><span class="p">,</span>
-</span><span data-line="135">                <span class="s2">"GlobalTimerTrig"</span><span class="p">,</span>
-</span><span data-line="136">                <span class="k">lambda</span> <span class="n">groups</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">groups</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span>
-</span><span data-line="137">            <span class="p">),</span>
-</span><span data-line="138">            <span class="p">(</span>
-</span><span data-line="139">                <span class="sa">r</span><span class="s2">"^GlobalTimer(\d+)Cancel$"</span><span class="p">,</span>
-</span><span data-line="140">                <span class="s2">"GlobalTimerCancel"</span><span class="p">,</span>
-</span><span data-line="141">                <span class="k">lambda</span> <span class="n">groups</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">groups</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span>
-</span><span data-line="142">            <span class="p">),</span>
-</span><span data-line="143">            <span class="p">(</span>
-</span><span data-line="144">                <span class="sa">r</span><span class="s2">"^GlobalCounter(\d+)Reset$"</span><span class="p">,</span>
-</span><span data-line="145">                <span class="s2">"GlobalCounterReset"</span><span class="p">,</span>
-</span><span data-line="146">                <span class="k">lambda</span> <span class="n">groups</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">groups</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span>
-</span><span data-line="147">            <span class="p">),</span>
-</span><span data-line="148">        <span class="p">]</span>
-</span><span data-line="149">
-</span><span data-line="150">        <span class="k">for</span> <span class="n">pattern</span><span class="p">,</span> <span class="n">prefix</span><span class="p">,</span> <span class="n">suffix_fn</span> <span class="ow">in</span> <span class="n">patterns</span><span class="p">:</span>
-</span><span data-line="151">            <span class="n">match</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">pattern</span><span class="p">,</span> <span class="n">val</span><span class="p">)</span>
-</span><span data-line="152">            <span class="k">if</span> <span class="n">match</span><span class="p">:</span>
-</span><span data-line="153">                <span class="n">groups</span> <span class="o">=</span> <span class="n">match</span><span class="o">.</span><span class="n">groups</span><span class="p">()</span>
-</span><span data-line="154">                <span class="n">base</span> <span class="o">=</span> <span class="n">prefix</span><span class="p">(</span><span class="n">groups</span><span class="p">)</span> <span class="k">if</span> <span class="nb">callable</span><span class="p">(</span><span class="n">prefix</span><span class="p">)</span> <span class="k">else</span> <span class="n">prefix</span>
-</span><span data-line="155">                <span class="n">suffix</span> <span class="o">=</span> <span class="n">suffix_fn</span><span class="p">(</span><span class="n">groups</span><span class="p">)</span>
-</span><span data-line="156">                <span class="k">return</span> <span class="p">(</span><span class="n">base</span><span class="p">,</span> <span class="n">suffix</span><span class="p">)</span>
-</span><span data-line="157">
-</span><span data-line="158">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Bad output_state: </span><span class="si">{</span><span class="n">val</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span></div>
+</span><span data-line="112"><span class="k">def</span><span class="w"> </span><span class="nf">parse_output_to_tuple</span><span class="p">(</span><span class="n">val</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
+</span><span data-line="113"><span class="w">    </span><span class="sd">"""Parses typical Bpod output strings or tuples into standardized tuples.</span>
+</span><span data-line="114">
+</span><span data-line="115"><span class="sd">    Args:</span>
+</span><span data-line="116"><span class="sd">        val (str | tuple): The output value/message.</span>
+</span><span data-line="117">
+</span><span data-line="118"><span class="sd">    Returns:</span>
+</span><span data-line="119"><span class="sd">        tuple: (Base, Info) parsed structure.</span>
+</span><span data-line="120">
+</span><span data-line="121"><span class="sd">    Raises:</span>
+</span><span data-line="122"><span class="sd">        ValueError: If the input format is invalid.</span>
+</span><span data-line="123"><span class="sd">    """</span>
+</span><span data-line="124">    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">val</span><span class="p">,</span> <span class="nb">tuple</span><span class="p">):</span>
+</span><span data-line="125">        <span class="k">return</span> <span class="n">val</span>
+</span><span data-line="126">    <span class="k">else</span><span class="p">:</span>
+</span><span data-line="127">        <span class="n">patterns</span> <span class="o">=</span> <span class="p">[</span>
+</span><span data-line="128">            <span class="p">(</span><span class="sa">r</span><span class="s2">"^Valve(\d+)$"</span><span class="p">,</span> <span class="s2">"Valve"</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">groups</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">groups</span><span class="p">[</span><span class="mi">0</span><span class="p">])),</span>
+</span><span data-line="129">            <span class="p">(</span>
+</span><span data-line="130">                <span class="sa">r</span><span class="s2">"^BNC(\d+)(High|Low)$"</span><span class="p">,</span>
+</span><span data-line="131">                <span class="k">lambda</span> <span class="n">groups</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"BNC</span><span class="si">{</span><span class="n">groups</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+</span><span data-line="132">                <span class="k">lambda</span> <span class="n">groups</span><span class="p">:</span> <span class="mi">3</span> <span class="k">if</span> <span class="n">groups</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"High"</span> <span class="k">else</span> <span class="mi">0</span><span class="p">,</span>
+</span><span data-line="133">            <span class="p">),</span>
+</span><span data-line="134">            <span class="p">(</span><span class="sa">r</span><span class="s2">"^SoftCode(\d+)$"</span><span class="p">,</span> <span class="s2">"SoftCode"</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">groups</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">groups</span><span class="p">[</span><span class="mi">0</span><span class="p">])),</span>
+</span><span data-line="135">            <span class="p">(</span>
+</span><span data-line="136">                <span class="sa">r</span><span class="s2">"^GlobalTimer(\d+)Trig$"</span><span class="p">,</span>
+</span><span data-line="137">                <span class="s2">"GlobalTimerTrig"</span><span class="p">,</span>
+</span><span data-line="138">                <span class="k">lambda</span> <span class="n">groups</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">groups</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span>
+</span><span data-line="139">            <span class="p">),</span>
+</span><span data-line="140">            <span class="p">(</span>
+</span><span data-line="141">                <span class="sa">r</span><span class="s2">"^GlobalTimer(\d+)Cancel$"</span><span class="p">,</span>
+</span><span data-line="142">                <span class="s2">"GlobalTimerCancel"</span><span class="p">,</span>
+</span><span data-line="143">                <span class="k">lambda</span> <span class="n">groups</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">groups</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span>
+</span><span data-line="144">            <span class="p">),</span>
+</span><span data-line="145">            <span class="p">(</span>
+</span><span data-line="146">                <span class="sa">r</span><span class="s2">"^GlobalCounter(\d+)Reset$"</span><span class="p">,</span>
+</span><span data-line="147">                <span class="s2">"GlobalCounterReset"</span><span class="p">,</span>
+</span><span data-line="148">                <span class="k">lambda</span> <span class="n">groups</span><span class="p">:</span> <span class="nb">int</span><span class="p">(</span><span class="n">groups</span><span class="p">[</span><span class="mi">0</span><span class="p">]),</span>
+</span><span data-line="149">            <span class="p">),</span>
+</span><span data-line="150">        <span class="p">]</span>
+</span><span data-line="151">
+</span><span data-line="152">        <span class="k">for</span> <span class="n">pattern</span><span class="p">,</span> <span class="n">prefix</span><span class="p">,</span> <span class="n">suffix_fn</span> <span class="ow">in</span> <span class="n">patterns</span><span class="p">:</span>
+</span><span data-line="153">            <span class="n">match</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">match</span><span class="p">(</span><span class="n">pattern</span><span class="p">,</span> <span class="n">val</span><span class="p">)</span>
+</span><span data-line="154">            <span class="k">if</span> <span class="n">match</span><span class="p">:</span>
+</span><span data-line="155">                <span class="n">groups</span> <span class="o">=</span> <span class="n">match</span><span class="o">.</span><span class="n">groups</span><span class="p">()</span>
+</span><span data-line="156">                <span class="n">base</span> <span class="o">=</span> <span class="n">prefix</span><span class="p">(</span><span class="n">groups</span><span class="p">)</span> <span class="k">if</span> <span class="nb">callable</span><span class="p">(</span><span class="n">prefix</span><span class="p">)</span> <span class="k">else</span> <span class="n">prefix</span>
+</span><span data-line="157">                <span class="n">suffix</span> <span class="o">=</span> <span class="n">suffix_fn</span><span class="p">(</span><span class="n">groups</span><span class="p">)</span>
+</span><span data-line="158">                <span class="k">return</span> <span class="p">(</span><span class="n">base</span><span class="p">,</span> <span class="n">suffix</span><span class="p">)</span>
+</span><span data-line="159">
+</span><span data-line="160">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Bad output_state: </span><span class="si">{</span><span class="n">val</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span></div>
 
 </span></pre></div>
         </article><button class="back-to-top" type="button">
@@ -746,7 +748,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../../_static/documentation_options.js?v=8982558b"></script>
+      <script src="../../../_static/documentation_options.js?v=43e6f980"></script>
       <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../../_static/design-tabs.js?v=fcb327ea"></script>
