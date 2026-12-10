@@ -237,11 +237,7 @@ class BpodBase:
 
         sma.update_state_numbers()
 
-        state_machine_body = (
-            sma.build_message()
-            + sma.build_message_global_timer()
-            + sma.build_message_32_bits()
-        )
+        state_machine_body = sma.build_body()
 
         self._bpodcom_send_state_machine(
             sma.build_header(run_asap, len(state_machine_body)) + state_machine_body
@@ -288,41 +284,24 @@ class BpodBase:
         self.trial_timestamps = []
         # Store the trial timestamps in case bpod is using live_timestamps
 
+        sma.current_state = 0
+        sma.previous_state = 0
+
         self._bpodcom_run_state_machine()
         self.raspberry_trial_start = time_utils.now_timestamp()
 
-        if self._new_sma_sent:
-            try:
-                status = self._bpodcom_state_machine_installation_status()
-                if status:
-                    self._new_sma_sent = False
-                    bpod_trial_start = self._bpodcom_get_trial_timestamp_start()
-                else:
-                    self.recorder.add_value("COM_ERROR", "waiting 1000 ms")
-                    self.com_error = True
-                    time.sleep(1)
-                    self._arcom.serial_object.reset_input_buffer()
-                    self._arcom.serial_object.reset_output_buffer()
-                    self.send_state_machine(sma)
-                    self.trial_timestamps = []
-                    self._bpodcom_run_state_machine()
-                    self.raspberry_trial_start = time_utils.now_timestamp()
-                    status = self._bpodcom_state_machine_installation_status()
-                    self._new_sma_sent = False
-                    bpod_trial_start = self._bpodcom_get_trial_timestamp_start()
-            except Exception:
-                self.recorder.add_value("COM_ERROR", "waiting 1000 ms")
-                self.com_error = True
-                time.sleep(1)
-                self._arcom.serial_object.reset_input_buffer()
-                self._arcom.serial_object.reset_output_buffer()
-                self.send_state_machine(sma)
-                self.trial_timestamps = []
-                self._bpodcom_run_state_machine()
-                self.raspberry_trial_start = time_utils.now_timestamp()
+        # After 'R' the firmware sends a status byte (1 = state machine
+        # received) only if a new state machine was sent, and then, on every
+        # trial, the 8-byte trial start timestamp.
+        try:
+            if self._new_sma_sent:
                 status = self._bpodcom_state_machine_installation_status()
                 self._new_sma_sent = False
-                bpod_trial_start = self._bpodcom_get_trial_timestamp_start()
+                if not status:
+                    raise BpodErrorException("State machine not confirmed.")
+            bpod_trial_start = self._bpodcom_get_trial_timestamp_start()
+        except Exception:
+            bpod_trial_start = self._send_and_run_again(sma)
 
         if self.bpod_start_timestamp is None:
             self.bpod_start_timestamp = bpod_trial_start
@@ -383,6 +362,30 @@ class BpodBase:
 
         return not interrupt_task
 
+    def _send_and_run_again(self, sma):
+        """
+        Recovers from a failed start: stops the trial the Bpod may have
+        started, discards everything it sent, sends the state machine again
+        and runs it.
+
+        :return: trial start timestamp (s)
+        """
+        self.recorder.add_value("COM_ERROR", "waiting 1000 ms")
+        self.com_error = True
+        self._bpodcom_stop_trial()
+        time.sleep(1)
+        self._arcom.serial_object.reset_input_buffer()
+        self._arcom.serial_object.reset_output_buffer()
+        self.send_state_machine(sma)
+        self.trial_timestamps = []
+        sma.current_state = 0
+        sma.previous_state = 0
+        self._bpodcom_run_state_machine()
+        self.raspberry_trial_start = time_utils.now_timestamp()
+        self._bpodcom_state_machine_installation_status()
+        self._new_sma_sent = False
+        return self._bpodcom_get_trial_timestamp_start()
+
     def handle_inline(self, inline, sma):
         interrupt_task = False
         kill_task = False
@@ -399,7 +402,9 @@ class BpodBase:
             self.stop_trial()
             interrupt_task = kill_task = True
         elif inline.startswith("SoftCode"):
-            softcode = int(inline[-1]) - 1
+            # "SoftCodeN" generates the event SoftCodeN: the firmware takes
+            # the soft code byte N - 1
+            softcode = int(inline[len("SoftCode") :]) - 1
             self.trigger_softcode(softcode)
         elif inline.startswith("trigger_input:"):
             tdata = inline.split(":")
@@ -515,104 +520,36 @@ class BpodBase:
             for event_id in current_events:
                 if event_id == 255:
                     sma.is_running = False
-                else:
-                    event_name = sma.hardware.channels.get_event_name(event_id)
-                    current_trial.add_event(
-                        EventOccurrence(event_id, event_name, event_timestamp)
+                    continue
+
+                event_name = sma.hardware.channels.get_event_name(event_id)
+                current_trial.add_event(
+                    EventOccurrence(event_id, event_name, event_timestamp)
+                )
+                self.recorder.add_controller_event(event_name, event_timestamp)
+                self.trial_timestamps.append(event_timestamp)
+
+                # As the firmware does, the first event of the message linked
+                # to a transition to another state changes the state
+                if transition_event_found or math.isnan(sma.current_state):
+                    continue
+                new_state = self._next_state(sma, sma.current_state, event_id)
+                if new_state == sma.current_state:
+                    continue
+                transition_event_found = True
+                if sma.use_255_back_signal and new_state == 255:
+                    new_state = sma.previous_state
+                sma.previous_state = sma.current_state
+                sma.current_state = new_state
+
+                if not math.isnan(sma.current_state):
+                    logger.debug("New state: %s", sma.current_state)
+                    current_trial.states.append(sma.current_state)
+                    state_change_indexes.append(
+                        len(current_trial.events_occurrences) - 1
                     )
-                    self.recorder.add_controller_event(event_name, event_timestamp)
-                    self.trial_timestamps.append(event_timestamp)
 
-                    # input matrix
-                    if not transition_event_found:
-                        logger.debug("transition event not found")
-                        logger.debug("Current state: %s", sma.current_state)
-                        for transition in sma.input_matrix[sma.current_state]:
-                            logger.debug("Transition: %s", transition)
-                            if transition[0] == event_id:
-                                if sma.use_255_back_signal and transition[1] == 255:
-                                    sma.current_state = current_trial.states[-2]
-                                else:
-                                    sma.current_state = transition[1]
-
-                                if not math.isnan(sma.current_state):
-                                    logger.debug("adding states input matrix")
-                                    current_trial.states.append(sma.current_state)
-                                    state_change_indexes.append(
-                                        len(current_trial.events_occurrences) - 1
-                                    )
-
-                                transition_event_found = True
-
-                    # state timer matrix
-                    if not transition_event_found:
-                        this_state_timer_transition = sma.state_timer_matrix[
-                            sma.current_state
-                        ]
-                        if (
-                            event_id == sma.hardware.channels.events_positions.Tup
-                            and this_state_timer_transition != sma.current_state
-                        ):
-                            if (
-                                sma.use_255_back_signal
-                                and this_state_timer_transition == 255
-                            ):
-                                sma.current_state = current_trial.states[-2]
-                            else:
-                                sma.current_state = this_state_timer_transition
-
-                            if not math.isnan(sma.current_state):
-                                logger.debug("adding states state timer matrix")
-                                current_trial.states.append(sma.current_state)
-                                state_change_indexes.append(
-                                    len(current_trial.events_occurrences) - 1
-                                )
-                            transition_event_found = True
-
-                    # global timers start matrix
-                    if not transition_event_found:
-                        for transition in sma.global_timers.start_matrix[
-                            sma.current_state
-                        ]:
-                            if transition[0] == event_id:
-                                if sma.use_255_back_signal and transition[1] == 255:
-                                    sma.current_state = current_trial.states[-2]
-                                else:
-                                    sma.current_state = transition[1]
-
-                                if not math.isnan(sma.current_state):
-                                    logger.debug(
-                                        "adding states global timers start matrix"
-                                    )
-                                    current_trial.states.append(sma.current_state)
-                                    state_change_indexes.append(
-                                        len(current_trial.events_occurrences) - 1
-                                    )
-                                transition_event_found = True
-
-                    # global timers end matrix
-                    if not transition_event_found:
-                        for transition in sma.global_timers.end_matrix[
-                            sma.current_state
-                        ]:
-                            if transition[0] == event_id:
-
-                                if sma.use_255_back_signal and transition[1] == 255:
-                                    sma.current_state = current_trial.states[-2]
-                                else:
-                                    sma.current_state = transition[1]
-
-                                if not math.isnan(sma.current_state):
-                                    logger.debug(
-                                        "adding states global timers end matrix"
-                                    )
-                                    current_trial.states.append(sma.current_state)
-                                    state_change_indexes.append(
-                                        len(current_trial.events_occurrences) - 1
-                                    )
-                                transition_event_found = True
-
-                logger.debug("States indexes: %s", current_trial.states)
+            logger.debug("States indexes: %s", current_trial.states)
 
             if transition_event_found and not math.isnan(sma.current_state):
                 state_name = sma.state_names[sma.current_state]
@@ -620,6 +557,36 @@ class BpodBase:
 
         elif opcode == 2:  # Handle soft code
             self.softcode_handler_function(data)
+
+    @staticmethod
+    def _next_state(sma, state, event_id):
+        """
+        State the firmware enters when event_id happens in state, looked up
+        in the matrix of the event type (input, global timer start and end,
+        global counter, condition or state timer), as the firmware does.
+        Returns state itself when the event causes no transition.
+        """
+        positions = sma.hardware.channels.events_positions
+        if event_id < positions.globalTimerStart:
+            transitions = sma.input_matrix[state]
+        elif event_id < positions.globalTimerEnd:
+            transitions = sma.global_timers.start_matrix[state]
+        elif event_id < positions.globalCounter:
+            transitions = sma.global_timers.end_matrix[state]
+        elif event_id < positions.condition:
+            transitions = sma.global_counters.matrix[state]
+        elif event_id < positions.Tup:
+            transitions = sma.conditions.matrix[state]
+        elif event_id == positions.Tup:
+            return sma.state_timer_matrix[state]
+        else:
+            return state
+
+        new_state = state
+        for transition_event, dest_state in transitions:
+            if transition_event == event_id:
+                new_state = dest_state
+        return new_state
 
     def __update_timestamps(self, sma, state_change_indexes):
         """

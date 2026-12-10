@@ -50,7 +50,9 @@ def test_one_value_per_serial_channel_firmware_22():
 
 def test_one_value_per_serial_channel_firmware_23():
     # Bpod 2.0 on firmware v23: 5 modules, USB and the second USB channel 'Z',
-    # 7 values in all (the firmware waits for the 7th one otherwise)
+    # 7 values in all (the firmware waits for the 7th one otherwise). As in
+    # the Bpod software, each module gets 105 // 7 = 15 events (the same as on
+    # firmware v22); USB gets the other 30 (its soft codes) and 'Z' none.
     message = event_assignment(["U"] * 5 + ["X", "Z", "B", "B", "P"], 105)
-    assert message == [ord("%"), 17, 17, 17, 17, 17, 20, 0]
+    assert message == [ord("%"), 15, 15, 15, 15, 15, 30, 0]
     assert sum(message[1:]) == 105

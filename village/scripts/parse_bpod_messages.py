@@ -38,8 +38,10 @@ def parse_input_to_tuple_override(msg: str) -> tuple[str, int, int]:
         return ("PA1_Port", int(channel), value)
 
     elif bnc_match := bnc_pattern.match(msg):
+        # Logical level (1 = high): manual_override converts it to the value
+        # the firmware expects (BNC inputs are inverted from Bpod 0.7 on)
         channel, state = bnc_match.groups()
-        value = 3 if state == "High" else 0
+        value = 1 if state == "High" else 0
         return ("BNC", int(channel), value)
 
     elif serial_match := serial_pattern.match(msg):
