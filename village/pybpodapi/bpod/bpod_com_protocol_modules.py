@@ -131,9 +131,16 @@ class BpodCOMProtocolModules(BpodCOMProtocol):
 
         n_serial_events_array = [m.n_serial_events for m in bpod_modules]
         n_soft_codes = hardware.max_serial_events - sum(n_serial_events_array)
+        # The firmware reads one event count per serial channel: every module
+        # ('U'), the USB channel ('X') and, from firmware v23, the second USB
+        # channel ('Z'). 'Z' gets no events, so the numbering does not change.
+        # Without its value the firmware waits 1 s for the missing byte before
+        # replying, racing the 1 s serial timeout here: the connection then
+        # fails or the following replies are read out of step.
+        n_z_channels = hardware.inputs.count("Z")
 
         bytes2send = ArduinoTypes.get_uint8_array(
-            [ord("%")] + n_serial_events_array + [n_soft_codes]
+            [ord("%")] + n_serial_events_array + [n_soft_codes] + [0] * n_z_channels
         )
 
         self._arcom.write_array(bytes2send)
