@@ -26,7 +26,7 @@ class TestParseInput:
         assert parse_input_to_tuple_override("PA1_Port5Out") == ("PA1_Port", 5, 0)
 
     def test_bnc_high(self):
-        assert parse_input_to_tuple_override("BNC1High") == ("BNC", 1, 3)
+        assert parse_input_to_tuple_override("BNC1High") == ("BNC", 1, 1)
 
     def test_bnc_low(self):
         assert parse_input_to_tuple_override("BNC2Low") == ("BNC", 2, 0)

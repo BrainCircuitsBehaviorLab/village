@@ -23,6 +23,10 @@ class Hardware:
         self.max_states = None
         self.max_serial_events = None
 
+        # Longest message of the serial message library ('L'). Firmware v23
+        # reports it in the hardware description; v22 always uses 3 bytes.
+        self.serial_message_max_bytes = 3
+
         self.inputs_enabled = None
         self.cycle_period = None
 
@@ -81,6 +85,22 @@ class Hardware:
     @property
     def cycle_frequency(self):
         return int(self.DEFAULT_FREQUENCY_DIVIDER / self.cycle_period)
+
+    @property
+    def n_serial_channels(self):
+        """Serial channels: modules ('U'), USB ('X') and second USB ('Z', v23)."""
+        return sum(1 for channel in self.inputs if channel in ("U", "X", "Z"))
+
+    @property
+    def max_states_usable(self):
+        """
+        Largest number of states a state machine can have.
+
+        The firmware uses the number of states as the code of the exit state,
+        and state codes are sent as bytes, so at most 255 states fit, even on
+        state machines that report 256.
+        """
+        return min(self.max_states, 255)
 
     @property
     def times_scale_factor(self):
