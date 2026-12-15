@@ -14,7 +14,8 @@ Always available in the `CALIBRATION` screen.
 **SCAN** looks for nearby OptoGrid devices over Bluetooth Low Energy. Selecting one
 and connecting reads back its current parameters and battery level (mV and estimated
 percentage) — useful to check the device is alive and see what it's currently
-configured with before a session.
+configured with before a session. While connected, the battery level is updated every
+second (each time the screen refreshes, see `UPDATE_TIME_TABLE`).
 
 ### Selecting LEDs
 
