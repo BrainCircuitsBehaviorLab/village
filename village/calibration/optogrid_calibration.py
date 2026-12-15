@@ -54,6 +54,12 @@ _PARAM_LABELS: dict[str, tuple[str, str]] = {
 }
 
 
+def _battery_percent(mv: int) -> int:
+    """Estimated charge of the battery, linear from 3500 mV (0%) to 4200 mV
+    (100%)."""
+    return max(0, min(100, int((mv - 3500) / 700 * 100)))
+
+
 # --------------------------------------------------------------------------- #
 # Brain-map widget
 # --------------------------------------------------------------------------- #
@@ -427,8 +433,16 @@ class OptoGridCalibration(CalibrationBase):
         self._connect_name = ""
         self._connect_address = ""
         self._connect_params: dict[str, str] | None = None
-        self._battery_mv: int | None = None
         self._connect_error = ""
+        # battery: read on connecting, after programming and, while connected,
+        # at every update_gui on a background thread (see _start_battery_read).
+        # The widgets of its row are None while the device panel is not shown.
+        self._battery_mv: int | None = None
+        self._battery_label: QLabel | None = None
+        self._battery_bar: QLabel | None = None
+        self._battery_reading = False
+        self._battery_read_done = False
+        self._battery_read_result: tuple[OptoGrid | None, int | None] = (None, None)
         self._sham_on = False
         self._status_on = False
         # brain-map state
@@ -746,28 +760,21 @@ class OptoGridCalibration(CalibrationBase):
         self.action_status_label.setStyleSheet("color:#666; font-style:italic;")
         self._info_vbox.addWidget(self.action_status_label)
 
-        # battery
-        bat_mv = self._battery_mv
-        if bat_mv is not None:
-            pct = max(0, min(100, int((bat_mv - 3500) / 700 * 100)))
-            color = "#44aa44" if pct > 30 else "#cc4444"
-            stop = f"{pct / 100:.3f}"
-            bar_style = (
-                f"background:qlineargradient(x1:0,y1:0,x2:1,y2:0,"
-                f"stop:0 {color},stop:{stop} {color},"
-                f"stop:{min(1.0, pct/100+0.001):.3f} #ddd,stop:1 #ddd);"
-                f"border:1px solid #999; border-radius:3px;"
-            )
-            bat_row = QWidget()
-            bl = QHBoxLayout(bat_row)
-            bl.setContentsMargins(0, 3, 0, 3)
-            bl.addWidget(QLabel(f"Battery:  {bat_mv} mV  ({pct}%)"))
-            bar = QLabel()
-            bar.setFixedSize(100, 14)
-            bar.setStyleSheet(bar_style)
-            bl.addWidget(bar)
-            bl.addStretch()
-            self._info_vbox.addWidget(bat_row)
+        # battery: always shown ("—" if it could not be read) and updated at
+        # every update_gui
+        bat_row = QWidget()
+        bl = QHBoxLayout(bat_row)
+        bl.setContentsMargins(0, 3, 0, 3)
+        battery_label = QLabel()
+        bl.addWidget(battery_label)
+        battery_bar = QLabel()
+        battery_bar.setFixedSize(100, 14)
+        bl.addWidget(battery_bar)
+        bl.addStretch()
+        self._info_vbox.addWidget(bat_row)
+        self._battery_label = battery_label
+        self._battery_bar = battery_bar
+        self._show_battery()
 
         # separator
         sep = QLabel("─" * 44)
@@ -786,7 +793,8 @@ class OptoGridCalibration(CalibrationBase):
             name_lbl.setFixedWidth(135)
             name_lbl.setStyleSheet("color:#333;")
             val_edit = QLineEdit(str(val))
-            val_edit.setFixedWidth(160)
+            # wide enough for the 20 digits of a 64-bit led_selection
+            val_edit.setFixedWidth(180)
             val_edit.setStyleSheet(
                 "font-family:monospace; color:#003080; font-weight:bold;"
             )
@@ -819,7 +827,33 @@ class OptoGridCalibration(CalibrationBase):
         pl.addStretch()
         self._info_vbox.addWidget(program_row)
 
+    def _show_battery(self) -> None:
+        """Shows self._battery_mv in the battery row of the device panel ("—"
+        if it could not be read), if the panel is shown."""
+        label, bar = self._battery_label, self._battery_bar
+        if label is None or bar is None:
+            return
+        bat_mv = self._battery_mv
+        if bat_mv is None:
+            label.setText("Battery:  —")
+            pct = 0
+            color = "#ddd"
+        else:
+            pct = _battery_percent(bat_mv)
+            color = "#44aa44" if pct > 30 else "#cc4444"
+            label.setText(f"Battery:  {bat_mv} mV  ({pct}%)")
+        stop = f"{pct / 100:.3f}"
+        bar.setStyleSheet(
+            f"background:qlineargradient(x1:0,y1:0,x2:1,y2:0,"
+            f"stop:0 {color},stop:{stop} {color},"
+            f"stop:{min(1.0, pct / 100 + 0.001):.3f} #ddd,stop:1 #ddd);"
+            f"border:1px solid #999; border-radius:3px;"
+        )
+
     def _clear_info(self) -> None:
+        # the battery row goes with the panel
+        self._battery_label = None
+        self._battery_bar = None
         while self._info_vbox.count():
             item = self._info_vbox.takeAt(0)
             if item and item.widget():
@@ -1038,6 +1072,43 @@ class OptoGridCalibration(CalibrationBase):
 
         self._start_quick_action(do, "Reading last stim", on_success)
 
+    # ── Battery ──────────────────────────────────────────────────────────────
+
+    def _start_battery_read(self) -> None:
+        """Reads the battery on a background thread, if connected and no other
+        action is using the device: update_gui shows it when it arrives."""
+        og = self._og
+        if (
+            og is None
+            or not self._connected
+            or self._connecting
+            or self._busy
+            or self._battery_reading
+            or self._battery_label is None
+        ):
+            return
+        self._battery_reading = True
+        self._battery_read_done = False
+        threading.Thread(target=self._run_battery_read, args=(og,), daemon=True).start()
+
+    def _run_battery_read(self, og: OptoGrid) -> None:
+        mv: int | None = None
+        try:
+            mv = og.read_battery_mv()
+        finally:
+            self._battery_read_result = (og, mv)
+            self._battery_read_done = True
+
+    def _finish_battery_read(self) -> None:
+        """Shows the battery read that just finished, unless a connection
+        started meanwhile (it would be from the previous device)."""
+        self._battery_reading = False
+        og, mv = self._battery_read_result
+        if og is not self._og or self._connecting or self._battery_label is None:
+            return
+        self._battery_mv = mv
+        self._show_battery()
+
     def _open_live_imu(self) -> None:
         if not self._connected or self._og is None:
             self.action_status_label.setText("Connect to a device first")
@@ -1102,6 +1173,10 @@ class OptoGridCalibration(CalibrationBase):
                     f"{self._connect_name} — programmed successfully"
                 )
         if self._busy and self._action_done and not self._programming:
+            # handled once: otherwise it would also end the next _busy that is
+            # not a quick action (DISCONNECT enabled the buttons again while
+            # disconnecting)
+            self._action_done = False
             self._busy = False
             self._set_action_buttons_enabled(True)
             if self._action_error:
@@ -1120,6 +1195,12 @@ class OptoGridCalibration(CalibrationBase):
             self._connect_address = ""
             self.status_label.setText(f"Disconnected from {self._connect_name}")
             self._set_info_message("Click a device name to read its parameters")
+        # battery: shows the read that finished and starts the next one, so
+        # while connected it is read at every update (every UPDATE_TIME_TABLE
+        # seconds, 1 by default)
+        if self._battery_reading and self._battery_read_done:
+            self._finish_battery_read()
+        self._start_battery_read()
 
     # ── Cleanup ──────────────────────────────────────────────────────────────
 
