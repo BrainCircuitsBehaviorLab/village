@@ -611,7 +611,8 @@ its LEDs for composing an LED selection and inspecting the device over Bluetooth
 <p><strong>SCAN</strong> looks for nearby OptoGrid devices over Bluetooth Low Energy. Selecting one
 and connecting reads back its current parameters and battery level (mV and estimated
 percentage) — useful to check the device is alive and see what it’s currently
-configured with before a session.</p>
+configured with before a session. While connected, the battery level is updated every
+second (each time the screen refreshes, see <code class="docutils literal notranslate"><span class="pre">UPDATE_TIME_TABLE</span></code>).</p>
 </section>
 <section id="selecting-leds">
 <h2>Selecting LEDs</h2>
@@ -668,7 +669,7 @@ ramp up/down — the same parameters a task sets when driving the device via
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=789a4c22"></script>
+      <script src="../_static/documentation_options.js?v=c0973589"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
