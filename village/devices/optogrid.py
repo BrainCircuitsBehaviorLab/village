@@ -131,6 +131,8 @@ def _decode(uuid: str, data: bytes) -> str:
             return str(int.from_bytes(data[:2], "little"))
         if t == "uint32":
             return str(int.from_bytes(data[:4], "little"))
+        if t == "uint64":
+            return str(int.from_bytes(data[:8], "little"))
         if t == "bool":
             return "True" if data[0] == 1 else "False"
         return data.hex()
