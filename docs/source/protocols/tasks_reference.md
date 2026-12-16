@@ -36,8 +36,10 @@ subject drinks, and raises an alarm if it is too little.
 | `self.register_value(name, value)` | Saves a value in the trial's row of the session file (a column named `name`). Call it in `after_trial`. |
 | `self.register_raspberry_event(name, timestamp)` | Records an event that happened on the Raspberry Pi (a camera detection, a touch...) with `time_utils.now_timestamp()` as timestamp. If it happens during a trial, it is added to `trial_data`. |
 | `self.execute_function(i)` | Runs direct function `i` (1-98), see [Direct Functions](functions.md). |
+| `log.alarm(message, subject=self.subject)` | Sends an alarm to Telegram and to the events log, see [Sending an alarm](task-alarm). |
 
-`time_utils` is imported with `from village.scripts.time_utils import time_utils`.
+`time_utils` is imported with `from village.scripts.time_utils import time_utils`, and
+`log` with `from village.scripts.log import log`.
 
 #### Without Bpod
 
@@ -249,3 +251,41 @@ def after_trial(self):
 ```
 
 The same works for any criterion: an amount of water, a number of correct trials...
+
+---
+
+(task-alarm)=
+### Sending an alarm
+
+`log.alarm` sends an alarm to Telegram and writes it in the events log (`DATA` →
+`EVENTS`), like the alarms of the system. For example, to warn once if the subject
+stops responding:
+
+```python
+from village.scripts.log import log
+
+
+def start(self):
+    self.misses = 0  # trials in a row without a response, counted in after_trial
+    self.alarm_sent = False
+
+def after_trial(self):
+    ...
+    if self.misses >= 50 and not self.alarm_sent and self.run_mode == "Auto":
+        log.alarm("No response in 50 trials", subject=self.subject)
+        self.alarm_sent = True
+```
+
+- `subject=self.subject` adds the name of the subject to the message, and
+  `repeat=True` resends the alarm every `TELEGRAM_REPEAT_MINUTES` until it is
+  acknowledged (see [Alarms](../troubleshooting/alarm.md#alarms)).
+- Send it from `after_trial` or `close`: it waits for Telegram to answer (up to 10 s if
+  the network is slow), so from a direct function it would hold the trial.
+- Send it once (like `alarm_sent` above): otherwise every trial that meets the
+  condition sends another one.
+- In Manual mode the system does not send its session alarms (no trials, no water...)
+  to Telegram, but `log.alarm` is always sent: check `self.run_mode` as above if you
+  don't want it while testing.
+- It only reaches Telegram with `USE_CORRIDOR` ON and the bot connected
+  (`TELEGRAM_TOKEN` and `TELEGRAM_CHAT` in `SETTINGS`); otherwise it is only written
+  in the events log.
