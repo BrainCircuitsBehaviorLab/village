@@ -538,6 +538,7 @@ data-aria-dark="Switch to auto color mode">
 </ul>
 </li>
 <li><a class="reference internal" href="#force-stop">Ending the session from the task</a></li>
+<li><a class="reference internal" href="#task-alarm">Sending an alarm</a></li>
 </ul>
 </div></div>
   </aside>
@@ -682,10 +683,14 @@ subject drinks, and raises an alarm if it is too little.</p>
 <tr class="row-even"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">self.execute_function(i)</span></code></p></td>
 <td class="text-left"><p>Runs direct function <code class="docutils literal notranslate"><span class="pre">i</span></code> (1-98), see <a class="reference internal" href="functions.html"><span class="std std-doc">Direct Functions</span></a>.</p></td>
 </tr>
+<tr class="row-odd"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">log.alarm(message,</span> <span class="pre">subject=self.subject)</span></code></p></td>
+<td class="text-left"><p>Sends an alarm to Telegram and to the events log, see <a class="reference internal" href="#task-alarm"><span class="std std-ref">Sending an alarm</span></a>.</p></td>
+</tr>
 </tbody>
 </table>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">time_utils</span></code> is imported with <code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">village.scripts.time_utils</span> <span class="pre">import</span> <span class="pre">time_utils</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">time_utils</span></code> is imported with <code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">village.scripts.time_utils</span> <span class="pre">import</span> <span class="pre">time_utils</span></code>, and
+<code class="docutils literal notranslate"><span class="pre">log</span></code> with <code class="docutils literal notranslate"><span class="pre">from</span> <span class="pre">village.scripts.log</span> <span class="pre">import</span> <span class="pre">log</span></code>.</p>
 </section>
 <section id="without-bpod">
 <h3>Without Bpod</h3>
@@ -1027,6 +1032,42 @@ even before <code class="docutils literal notranslate"><span class="pre">minimum
 </span></pre></div>
 </div>
 <p>The same works for any criterion: an amount of water, a number of correct trials…</p>
+<hr class="docutils" />
+</section>
+<section id="task-alarm">
+<span id="sending-an-alarm"></span><h2>Sending an alarm</h2>
+<p><code class="docutils literal notranslate"><span class="pre">log.alarm</span></code> sends an alarm to Telegram and writes it in the events log (<code class="docutils literal notranslate"><span class="pre">DATA</span></code> →
+<code class="docutils literal notranslate"><span class="pre">EVENTS</span></code>), like the alarms of the system. For example, to warn once if the subject
+stops responding:</p>
+<div class="highlight-python notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="kn">from</span><span class="w"> </span><span class="nn">village.scripts.log</span><span class="w"> </span><span class="kn">import</span> <span class="n">log</span>
+</span><span data-line="2">
+</span><span data-line="3">
+</span><span data-line="4"><span class="k">def</span><span class="w"> </span><span class="nf">start</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span data-line="5">    <span class="bp">self</span><span class="o">.</span><span class="n">misses</span> <span class="o">=</span> <span class="mi">0</span>  <span class="c1"># trials in a row without a response, counted in after_trial</span>
+</span><span data-line="6">    <span class="bp">self</span><span class="o">.</span><span class="n">alarm_sent</span> <span class="o">=</span> <span class="kc">False</span>
+</span><span data-line="7">
+</span><span data-line="8"><span class="k">def</span><span class="w"> </span><span class="nf">after_trial</span><span class="p">(</span><span class="bp">self</span><span class="p">):</span>
+</span><span data-line="9">    <span class="o">...</span>
+</span><span data-line="10">    <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">misses</span> <span class="o">&gt;=</span> <span class="mi">50</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">alarm_sent</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">run_mode</span> <span class="o">==</span> <span class="s2">"Auto"</span><span class="p">:</span>
+</span><span data-line="11">        <span class="n">log</span><span class="o">.</span><span class="n">alarm</span><span class="p">(</span><span class="s2">"No response in 50 trials"</span><span class="p">,</span> <span class="n">subject</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">subject</span><span class="p">)</span>
+</span><span data-line="12">        <span class="bp">self</span><span class="o">.</span><span class="n">alarm_sent</span> <span class="o">=</span> <span class="kc">True</span>
+</span></pre></div>
+</div>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">subject=self.subject</span></code> adds the name of the subject to the message, and
+<code class="docutils literal notranslate"><span class="pre">repeat=True</span></code> resends the alarm every <code class="docutils literal notranslate"><span class="pre">TELEGRAM_REPEAT_MINUTES</span></code> until it is
+acknowledged (see <a class="reference internal" href="../troubleshooting/alarm.html#alarms"><span class="std std-ref">Alarms</span></a>).</p></li>
+<li><p>Send it from <code class="docutils literal notranslate"><span class="pre">after_trial</span></code> or <code class="docutils literal notranslate"><span class="pre">close</span></code>: it waits for Telegram to answer (up to 10 s if
+the network is slow), so from a direct function it would hold the trial.</p></li>
+<li><p>Send it once (like <code class="docutils literal notranslate"><span class="pre">alarm_sent</span></code> above): otherwise every trial that meets the
+condition sends another one.</p></li>
+<li><p>In Manual mode the system does not send its session alarms (no trials, no water…)
+to Telegram, but <code class="docutils literal notranslate"><span class="pre">log.alarm</span></code> is always sent: check <code class="docutils literal notranslate"><span class="pre">self.run_mode</span></code> as above if you
+don’t want it while testing.</p></li>
+<li><p>It only reaches Telegram with <code class="docutils literal notranslate"><span class="pre">USE_CORRIDOR</span></code> ON and the bot connected
+(<code class="docutils literal notranslate"><span class="pre">TELEGRAM_TOKEN</span></code> and <code class="docutils literal notranslate"><span class="pre">TELEGRAM_CHAT</span></code> in <code class="docutils literal notranslate"><span class="pre">SETTINGS</span></code>); otherwise it is only written
+in the events log.</p></li>
+</ul>
 </section>
 </section>
 
@@ -1067,7 +1108,7 @@ even before <code class="docutils literal notranslate"><span class="pre">minimum
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=c0973589"></script>
+      <script src="../_static/documentation_options.js?v=db306038"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
