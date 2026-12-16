@@ -68,6 +68,8 @@ The system is designed to cover all potential scenarios, resulting in an extensi
 
 Some of the most important alarms keep repeating in Telegram, at the frequency set in `TELEGRAM_REPEAT_MINUTES` (`SETTINGS` → `TELEGRAM SETTINGS`, 60 minutes by default), until they are acknowledged — either with the "✅ Acknowledge" button on the Telegram message or with the `ALARM` button in the GUI toolbar.
 
+Tasks can send their own alarms too, see [Sending an alarm](task-alarm).
+
 When an alarm is received, it is important to always check the events log to determine which error occurred. If the error originates from the code, inspect the traceback to understand what happened.
 When it is not clear what sequence of events produced the alarm, review the video recordings to identify the root cause (e.g., lighting, thresholds, dirt, hardware issues).
 
