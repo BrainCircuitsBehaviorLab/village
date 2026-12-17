@@ -630,7 +630,9 @@ class Manager:
         should_stop becomes True (stop_requested), so the run loop and the
         task's own waiting loops exit, and the trial running at that moment is
         not saved. With Bpod, the state machine is stopped too: pybpodapi ends
-        the thread as soon as it receives the kill.
+        the thread as soon as it receives the kill. The Bpod connection stays
+        open, so that the task's close() can still use it; the task closes it
+        after close() (TaskBase.disconnect_and_save).
         """
         self.task.stop_requested = True
         if self.task.controller_type == ControllerEnum.BPOD:
