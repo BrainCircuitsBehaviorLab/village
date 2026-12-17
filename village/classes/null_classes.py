@@ -12,6 +12,7 @@ from village.custom_classes.training_protocol_base import TrainingProtocolBase
 class NullBpod:
     def __init__(self) -> None:
         self._current_trial = None
+        self.skip_all_trials = False
 
     def close(self) -> None:
         pass

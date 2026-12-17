@@ -328,10 +328,17 @@ class BpodController:
         self.send_and_run_state_machine()
 
     def stop(self) -> None:
-        """Stops the current session and closes connections."""
+        """Stops the trial running on the Bpod, if there is one, and the task
+        thread with it (pybpodapi ends it when it receives the kill).
+
+        No more state machines are run on this connection, but it stays open,
+        so the task's close() can still change the outputs of the Bpod:
+        TaskBase.disconnect_and_save closes it after close(). Without a trial
+        running, the kill is never read: a state machine run afterwards would
+        take it, and it ends the thread it runs in.
+        """
+        self.bpod_hardware.skip_all_trials = True
         self.softcode_to_bpod.kill()
-        time.sleep(1)
-        self.close()
 
     def close(self) -> None:
         """Closes the Bpod connection."""

@@ -357,10 +357,27 @@ class BpodBase:
         logger.info("Publishing Bpod trial")
 
         if interrupt_task and kill_task:
-            self.close()
+            # The session is ending (BpodController.stop) and the task thread
+            # ends here. The connection stays open: the task's close() may
+            # still use the Bpod (to turn an output off, for example), and
+            # TaskBase.disconnect_and_save closes it after close().
+            try:
+                self._discard_stopped_trial()
+            except Exception:
+                pass  # the connection is lost: nothing to discard
             exit(0)
 
         return not interrupt_task
+
+    def _discard_stopped_trial(self):
+        """
+        Waits 1 s for the Bpod to send the end of a stopped trial, and
+        discards it and anything not yet sent to the Bpod, so that nothing is
+        read later in place of the next reply.
+        """
+        time.sleep(1)
+        self._arcom.serial_object.reset_input_buffer()
+        self._arcom.serial_object.reset_output_buffer()
 
     def _send_and_run_again(self, sma):
         """
@@ -373,9 +390,7 @@ class BpodBase:
         self.recorder.add_value("COM_ERROR", "waiting 1000 ms")
         self.com_error = True
         self._bpodcom_stop_trial()
-        time.sleep(1)
-        self._arcom.serial_object.reset_input_buffer()
-        self._arcom.serial_object.reset_output_buffer()
+        self._discard_stopped_trial()
         self.send_state_machine(sma)
         self.trial_timestamps = []
         sma.current_state = 0
@@ -672,3 +687,8 @@ class BpodBase:
     @property
     def skip_all_trials(self) -> bool:
         return self._skip_all_trials
+
+    @skip_all_trials.setter
+    def skip_all_trials(self, value: bool) -> None:
+        """While True, state machines are neither sent nor run."""
+        self._skip_all_trials = value
