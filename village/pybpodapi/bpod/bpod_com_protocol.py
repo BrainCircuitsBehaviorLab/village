@@ -79,11 +79,19 @@ class BpodCOMProtocol(BpodBase):
         :param channel_number:
         :param int value: value to write on channel
         """
+        # Only an unknown channel is reported as an invalid name; any other
+        # error (a closed or lost connection) is raised as it is
         if channel_type == ChannelType.INPUT:
             input_channel_name = channel_name + str(channel_number)
-            channel_number = self.hardware.channels.input_channel_names.index(
-                input_channel_name
-            )
+            try:
+                channel_number = self.hardware.channels.input_channel_names.index(
+                    input_channel_name
+                )
+            except ValueError as e:
+                raise BpodErrorException(
+                    f"Error manual_override: {input_channel_name} "
+                    "is not a valid channel name."
+                ) from e
             inputs = self.hardware.inputs
             channel_type_code = (
                 inputs[channel_number] if channel_number < len(inputs) else None
@@ -93,30 +101,24 @@ class BpodCOMProtocol(BpodBase):
                 # optoisolators: the firmware reads 0 as high (BNC1High) and 1
                 # as low. value is the logical level (1 = high).
                 value = 0 if value else 1
-            try:
-                self._bpodcom_override_input_state(channel_number, value)
-            except Exception as e:
-                raise BpodErrorException(
-                    f"Error manual_override: {channel_name} "
-                    "is not a valid channel name."
-                ) from e
+            self._bpodcom_override_input_state(channel_number, value)
 
         elif channel_type == ChannelType.OUTPUT:
             if channel_name == "Serial":
                 self._bpodcom_send_byte_to_hardware_serial(channel_number, value)
 
             else:
+                output_channel_name = channel_name + str(channel_number)
                 try:
-                    output_channel_name = channel_name + str(channel_number)
                     channel_number = self.hardware.channels.output_channel_names.index(
                         output_channel_name
                     )
-                    self._bpodcom_override_digital_hardware_state(channel_number, value)
-                except Exception as e:
+                except ValueError as e:
                     raise BpodErrorException(
                         f"Error manual_override: {output_channel_name} "
-                        "not valid channel name."
+                        "is not a valid channel name."
                     ) from e
+                self._bpodcom_override_digital_hardware_state(channel_number, value)
         else:
             raise BpodErrorException(
                 "Error using manualOverride: first argument must be Input or Output."
