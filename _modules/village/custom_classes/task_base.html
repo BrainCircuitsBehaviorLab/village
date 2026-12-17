@@ -1248,289 +1248,299 @@ data-aria-dark="Switch to auto color mode">
 </span><span data-line="630"><span class="w">        </span><span class="sd">"""Closes the task, disconnects devices, and saves session data.</span>
 </span><span data-line="631">
 </span><span data-line="632"><span class="sd">        Called by manager.disconnect_and_save once the task thread has stopped</span>
-</span><span data-line="633"><span class="sd">        (Bpod stopped and the thread joined), so session_df no longer changes.</span>
-</span><span data-line="634">
-</span><span data-line="635"><span class="sd">        Args:</span>
-</span><span data-line="636"><span class="sd">            run_mode (str): The mode in which the task was run (e.g., "Manual").</span>
+</span><span data-line="633"><span class="sd">        (Bpod trial stopped and the thread joined), so session_df no longer</span>
+</span><span data-line="634"><span class="sd">        changes. The Bpod is still connected while close() runs, so the task can</span>
+</span><span data-line="635"><span class="sd">        use it there (to turn an output off, for example); it is disconnected</span>
+</span><span data-line="636"><span class="sd">        right after.</span>
 </span><span data-line="637">
-</span><span data-line="638"><span class="sd">        Returns:</span>
-</span><span data-line="639"><span class="sd">            Tuple[Save, float, int, int, str]: A tuple containing the save status,</span>
-</span><span data-line="640"><span class="sd">            session duration, number of trials, water consumed, and settings string.</span>
-</span><span data-line="641"><span class="sd">        """</span>
-</span><span data-line="642">        <span class="n">save</span><span class="p">:</span> <span class="n">Save</span> <span class="o">=</span> <span class="n">Save</span><span class="o">.</span><span class="n">NO</span>
-</span><span data-line="643">        <span class="n">duration</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span>
-</span><span data-line="644">        <span class="n">trials</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
-</span><span data-line="645">        <span class="n">water</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
-</span><span data-line="646">        <span class="n">settings_str</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span>
-</span><span data-line="647">        <span class="c1"># Manual runs are not part of the automated corridor pipeline, so these</span>
-</span><span data-line="648">        <span class="c1"># issues are only ever logged locally -- never sent as Telegram alarms.</span>
-</span><span data-line="649">        <span class="n">is_manual</span> <span class="o">=</span> <span class="n">run_mode</span> <span class="o">==</span> <span class="s2">"Manual"</span>
-</span><span data-line="650">        <span class="k">try</span><span class="p">:</span>
-</span><span data-line="651">            <span class="bp">self</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
-</span><span data-line="652">        <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
-</span><span data-line="653">            <span class="k">if</span> <span class="n">is_manual</span><span class="p">:</span>
-</span><span data-line="654">                <span class="n">log</span><span class="o">.</span><span class="n">error</span><span class="p">(</span>
-</span><span data-line="655">                    <span class="s2">"Error closing the task: "</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
-</span><span data-line="656">                    <span class="n">subject</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">subject</span><span class="p">,</span>
-</span><span data-line="657">                    <span class="n">exception</span><span class="o">=</span><span class="n">traceback</span><span class="o">.</span><span class="n">format_exc</span><span class="p">(),</span>
-</span><span data-line="658">                <span class="p">)</span>
-</span><span data-line="659">            <span class="k">else</span><span class="p">:</span>
-</span><span data-line="660">                <span class="n">log</span><span class="o">.</span><span class="n">alarm</span><span class="p">(</span>
-</span><span data-line="661">                    <span class="s2">"Error closing the task: "</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
-</span><span data-line="662">                    <span class="n">subject</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">subject</span><span class="p">,</span>
-</span><span data-line="663">                    <span class="n">exception</span><span class="o">=</span><span class="n">traceback</span><span class="o">.</span><span class="n">format_exc</span><span class="p">(),</span>
-</span><span data-line="664">                <span class="p">)</span>
-</span><span data-line="665">        <span class="c1"># The headbar is always released when the session ends, even if the</span>
-</span><span data-line="666">        <span class="c1"># task's close() did not do it (or failed)</span>
-</span><span data-line="667">        <span class="bp">self</span><span class="o">.</span><span class="n">head_fixed</span><span class="o">.</span><span class="n">magnet_off</span><span class="p">()</span>
-</span><span data-line="668">        <span class="bp">self</span><span class="o">.</span><span class="n">recorder</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
-</span><span data-line="669">        <span class="bp">self</span><span class="o">.</span><span class="n">cam_box</span><span class="o">.</span><span class="n">stop_recording</span><span class="p">()</span>
-</span><span data-line="670">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">subject</span> <span class="o">!=</span> <span class="s2">"None"</span><span class="p">:</span>
-</span><span data-line="671">            <span class="k">try</span><span class="p">:</span>
-</span><span data-line="672">                <span class="n">duration</span><span class="p">,</span> <span class="n">trials</span><span class="p">,</span> <span class="n">water</span><span class="p">,</span> <span class="n">ok</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">save_csv</span><span class="p">(</span><span class="n">run_mode</span><span class="o">=</span><span class="n">run_mode</span><span class="p">)</span>
-</span><span data-line="673">                <span class="k">if</span> <span class="n">ok</span><span class="p">:</span>
-</span><span data-line="674">                    <span class="n">settings_str</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">save_json</span><span class="p">(</span><span class="n">run_mode</span><span class="p">)</span>
-</span><span data-line="675">                    <span class="n">save</span> <span class="o">=</span> <span class="n">Save</span><span class="o">.</span><span class="n">YES</span>
-</span><span data-line="676">                <span class="k">else</span><span class="p">:</span>
-</span><span data-line="677">                    <span class="n">save</span> <span class="o">=</span> <span class="n">Save</span><span class="o">.</span><span class="n">ZERO</span>
-</span><span data-line="678">            <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
-</span><span data-line="679">                <span class="k">if</span> <span class="n">is_manual</span><span class="p">:</span>
-</span><span data-line="680">                    <span class="n">log</span><span class="o">.</span><span class="n">error</span><span class="p">(</span>
-</span><span data-line="681">                        <span class="s2">"Error saving the task: "</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
-</span><span data-line="682">                        <span class="n">subject</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">subject</span><span class="p">,</span>
-</span><span data-line="683">                        <span class="n">exception</span><span class="o">=</span><span class="n">traceback</span><span class="o">.</span><span class="n">format_exc</span><span class="p">(),</span>
-</span><span data-line="684">                    <span class="p">)</span>
-</span><span data-line="685">                <span class="k">else</span><span class="p">:</span>
-</span><span data-line="686">                    <span class="n">log</span><span class="o">.</span><span class="n">alarm</span><span class="p">(</span>
-</span><span data-line="687">                        <span class="s2">"Error saving the task: "</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
-</span><span data-line="688">                        <span class="n">subject</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">subject</span><span class="p">,</span>
-</span><span data-line="689">                        <span class="n">exception</span><span class="o">=</span><span class="n">traceback</span><span class="o">.</span><span class="n">format_exc</span><span class="p">(),</span>
-</span><span data-line="690">                    <span class="p">)</span>
-</span><span data-line="691">                <span class="n">save</span> <span class="o">=</span> <span class="n">Save</span><span class="o">.</span><span class="n">ERROR</span>
-</span><span data-line="692">            <span class="k">if</span> <span class="n">save</span> <span class="o">==</span> <span class="n">Save</span><span class="o">.</span><span class="n">YES</span><span class="p">:</span>
-</span><span data-line="693">                <span class="k">try</span><span class="p">:</span>
-</span><span data-line="694">                    <span class="bp">self</span><span class="o">.</span><span class="n">training</span><span class="o">.</span><span class="n">df</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">subject_df</span>
-</span><span data-line="695">                    <span class="bp">self</span><span class="o">.</span><span class="n">training</span><span class="o">.</span><span class="n">subject</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">subject</span>
-</span><span data-line="696">                    <span class="bp">self</span><span class="o">.</span><span class="n">training</span><span class="o">.</span><span class="n">last_task</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span>
-</span><span data-line="697">                    <span class="bp">self</span><span class="o">.</span><span class="n">training</span><span class="o">.</span><span class="n">settings</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">settings</span>
-</span><span data-line="698">                    <span class="bp">self</span><span class="o">.</span><span class="n">training</span><span class="o">.</span><span class="n">update_training_settings</span><span class="p">()</span>
-</span><span data-line="699">                <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
-</span><span data-line="700">                    <span class="n">save</span> <span class="o">=</span> <span class="n">Save</span><span class="o">.</span><span class="n">ERROR</span>
-</span><span data-line="701">                    <span class="k">if</span> <span class="n">is_manual</span><span class="p">:</span>
-</span><span data-line="702">                        <span class="n">log</span><span class="o">.</span><span class="n">error</span><span class="p">(</span>
-</span><span data-line="703">                            <span class="s2">"Error updating the training settings for task: "</span>
-</span><span data-line="704">                            <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
-</span><span data-line="705">                            <span class="n">subject</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">subject</span><span class="p">,</span>
-</span><span data-line="706">                            <span class="n">exception</span><span class="o">=</span><span class="n">traceback</span><span class="o">.</span><span class="n">format_exc</span><span class="p">(),</span>
-</span><span data-line="707">                        <span class="p">)</span>
-</span><span data-line="708">                    <span class="k">else</span><span class="p">:</span>
-</span><span data-line="709">                        <span class="n">log</span><span class="o">.</span><span class="n">alarm</span><span class="p">(</span>
-</span><span data-line="710">                            <span class="s2">"Error updating the training settings for task: "</span>
-</span><span data-line="711">                            <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
-</span><span data-line="712">                            <span class="n">subject</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">subject</span><span class="p">,</span>
-</span><span data-line="713">                            <span class="n">exception</span><span class="o">=</span><span class="n">traceback</span><span class="o">.</span><span class="n">format_exc</span><span class="p">(),</span>
-</span><span data-line="714">                        <span class="p">)</span>
-</span><span data-line="715">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">controller_type</span> <span class="o">==</span> <span class="n">ControllerEnum</span><span class="o">.</span><span class="n">BPOD</span><span class="p">:</span>
-</span><span data-line="716">            <span class="bp">self</span><span class="o">.</span><span class="n">bpod</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
-</span><span data-line="717">        <span class="k">return</span> <span class="n">save</span><span class="p">,</span> <span class="n">duration</span><span class="p">,</span> <span class="n">trials</span><span class="p">,</span> <span class="n">water</span><span class="p">,</span> <span class="n">settings_str</span></div>
+</span><span data-line="638"><span class="sd">        Args:</span>
+</span><span data-line="639"><span class="sd">            run_mode (str): The mode in which the task was run (e.g., "Manual").</span>
+</span><span data-line="640">
+</span><span data-line="641"><span class="sd">        Returns:</span>
+</span><span data-line="642"><span class="sd">            Tuple[Save, float, int, int, str]: A tuple containing the save status,</span>
+</span><span data-line="643"><span class="sd">            session duration, number of trials, water consumed, and settings string.</span>
+</span><span data-line="644"><span class="sd">        """</span>
+</span><span data-line="645">        <span class="n">save</span><span class="p">:</span> <span class="n">Save</span> <span class="o">=</span> <span class="n">Save</span><span class="o">.</span><span class="n">NO</span>
+</span><span data-line="646">        <span class="n">duration</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span>
+</span><span data-line="647">        <span class="n">trials</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
+</span><span data-line="648">        <span class="n">water</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
+</span><span data-line="649">        <span class="n">settings_str</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">""</span>
+</span><span data-line="650">        <span class="c1"># Manual runs are not part of the automated corridor pipeline, so these</span>
+</span><span data-line="651">        <span class="c1"># issues are only ever logged locally -- never sent as Telegram alarms.</span>
+</span><span data-line="652">        <span class="n">is_manual</span> <span class="o">=</span> <span class="n">run_mode</span> <span class="o">==</span> <span class="s2">"Manual"</span>
+</span><span data-line="653">        <span class="k">try</span><span class="p">:</span>
+</span><span data-line="654">            <span class="bp">self</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</span><span data-line="655">        <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+</span><span data-line="656">            <span class="k">if</span> <span class="n">is_manual</span><span class="p">:</span>
+</span><span data-line="657">                <span class="n">log</span><span class="o">.</span><span class="n">error</span><span class="p">(</span>
+</span><span data-line="658">                    <span class="s2">"Error closing the task: "</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+</span><span data-line="659">                    <span class="n">subject</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">subject</span><span class="p">,</span>
+</span><span data-line="660">                    <span class="n">exception</span><span class="o">=</span><span class="n">traceback</span><span class="o">.</span><span class="n">format_exc</span><span class="p">(),</span>
+</span><span data-line="661">                <span class="p">)</span>
+</span><span data-line="662">            <span class="k">else</span><span class="p">:</span>
+</span><span data-line="663">                <span class="n">log</span><span class="o">.</span><span class="n">alarm</span><span class="p">(</span>
+</span><span data-line="664">                    <span class="s2">"Error closing the task: "</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+</span><span data-line="665">                    <span class="n">subject</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">subject</span><span class="p">,</span>
+</span><span data-line="666">                    <span class="n">exception</span><span class="o">=</span><span class="n">traceback</span><span class="o">.</span><span class="n">format_exc</span><span class="p">(),</span>
+</span><span data-line="667">                <span class="p">)</span>
+</span><span data-line="668">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">controller_type</span> <span class="o">==</span> <span class="n">ControllerEnum</span><span class="o">.</span><span class="n">BPOD</span><span class="p">:</span>
+</span><span data-line="669">            <span class="k">try</span><span class="p">:</span>
+</span><span data-line="670">                <span class="bp">self</span><span class="o">.</span><span class="n">bpod</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</span><span data-line="671">            <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+</span><span data-line="672">                <span class="n">log</span><span class="o">.</span><span class="n">error</span><span class="p">(</span>
+</span><span data-line="673">                    <span class="s2">"Error closing the Bpod connection"</span><span class="p">,</span>
+</span><span data-line="674">                    <span class="n">subject</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">subject</span><span class="p">,</span>
+</span><span data-line="675">                    <span class="n">exception</span><span class="o">=</span><span class="n">traceback</span><span class="o">.</span><span class="n">format_exc</span><span class="p">(),</span>
+</span><span data-line="676">                <span class="p">)</span>
+</span><span data-line="677">        <span class="c1"># The headbar is always released when the session ends, even if the</span>
+</span><span data-line="678">        <span class="c1"># task's close() did not do it (or failed)</span>
+</span><span data-line="679">        <span class="bp">self</span><span class="o">.</span><span class="n">head_fixed</span><span class="o">.</span><span class="n">magnet_off</span><span class="p">()</span>
+</span><span data-line="680">        <span class="bp">self</span><span class="o">.</span><span class="n">recorder</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</span><span data-line="681">        <span class="bp">self</span><span class="o">.</span><span class="n">cam_box</span><span class="o">.</span><span class="n">stop_recording</span><span class="p">()</span>
+</span><span data-line="682">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">subject</span> <span class="o">!=</span> <span class="s2">"None"</span><span class="p">:</span>
+</span><span data-line="683">            <span class="k">try</span><span class="p">:</span>
+</span><span data-line="684">                <span class="n">duration</span><span class="p">,</span> <span class="n">trials</span><span class="p">,</span> <span class="n">water</span><span class="p">,</span> <span class="n">ok</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">save_csv</span><span class="p">(</span><span class="n">run_mode</span><span class="o">=</span><span class="n">run_mode</span><span class="p">)</span>
+</span><span data-line="685">                <span class="k">if</span> <span class="n">ok</span><span class="p">:</span>
+</span><span data-line="686">                    <span class="n">settings_str</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">save_json</span><span class="p">(</span><span class="n">run_mode</span><span class="p">)</span>
+</span><span data-line="687">                    <span class="n">save</span> <span class="o">=</span> <span class="n">Save</span><span class="o">.</span><span class="n">YES</span>
+</span><span data-line="688">                <span class="k">else</span><span class="p">:</span>
+</span><span data-line="689">                    <span class="n">save</span> <span class="o">=</span> <span class="n">Save</span><span class="o">.</span><span class="n">ZERO</span>
+</span><span data-line="690">            <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+</span><span data-line="691">                <span class="k">if</span> <span class="n">is_manual</span><span class="p">:</span>
+</span><span data-line="692">                    <span class="n">log</span><span class="o">.</span><span class="n">error</span><span class="p">(</span>
+</span><span data-line="693">                        <span class="s2">"Error saving the task: "</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+</span><span data-line="694">                        <span class="n">subject</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">subject</span><span class="p">,</span>
+</span><span data-line="695">                        <span class="n">exception</span><span class="o">=</span><span class="n">traceback</span><span class="o">.</span><span class="n">format_exc</span><span class="p">(),</span>
+</span><span data-line="696">                    <span class="p">)</span>
+</span><span data-line="697">                <span class="k">else</span><span class="p">:</span>
+</span><span data-line="698">                    <span class="n">log</span><span class="o">.</span><span class="n">alarm</span><span class="p">(</span>
+</span><span data-line="699">                        <span class="s2">"Error saving the task: "</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+</span><span data-line="700">                        <span class="n">subject</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">subject</span><span class="p">,</span>
+</span><span data-line="701">                        <span class="n">exception</span><span class="o">=</span><span class="n">traceback</span><span class="o">.</span><span class="n">format_exc</span><span class="p">(),</span>
+</span><span data-line="702">                    <span class="p">)</span>
+</span><span data-line="703">                <span class="n">save</span> <span class="o">=</span> <span class="n">Save</span><span class="o">.</span><span class="n">ERROR</span>
+</span><span data-line="704">            <span class="k">if</span> <span class="n">save</span> <span class="o">==</span> <span class="n">Save</span><span class="o">.</span><span class="n">YES</span><span class="p">:</span>
+</span><span data-line="705">                <span class="k">try</span><span class="p">:</span>
+</span><span data-line="706">                    <span class="bp">self</span><span class="o">.</span><span class="n">training</span><span class="o">.</span><span class="n">df</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">subject_df</span>
+</span><span data-line="707">                    <span class="bp">self</span><span class="o">.</span><span class="n">training</span><span class="o">.</span><span class="n">subject</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">subject</span>
+</span><span data-line="708">                    <span class="bp">self</span><span class="o">.</span><span class="n">training</span><span class="o">.</span><span class="n">last_task</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span>
+</span><span data-line="709">                    <span class="bp">self</span><span class="o">.</span><span class="n">training</span><span class="o">.</span><span class="n">settings</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">settings</span>
+</span><span data-line="710">                    <span class="bp">self</span><span class="o">.</span><span class="n">training</span><span class="o">.</span><span class="n">update_training_settings</span><span class="p">()</span>
+</span><span data-line="711">                <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+</span><span data-line="712">                    <span class="n">save</span> <span class="o">=</span> <span class="n">Save</span><span class="o">.</span><span class="n">ERROR</span>
+</span><span data-line="713">                    <span class="k">if</span> <span class="n">is_manual</span><span class="p">:</span>
+</span><span data-line="714">                        <span class="n">log</span><span class="o">.</span><span class="n">error</span><span class="p">(</span>
+</span><span data-line="715">                            <span class="s2">"Error updating the training settings for task: "</span>
+</span><span data-line="716">                            <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+</span><span data-line="717">                            <span class="n">subject</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">subject</span><span class="p">,</span>
+</span><span data-line="718">                            <span class="n">exception</span><span class="o">=</span><span class="n">traceback</span><span class="o">.</span><span class="n">format_exc</span><span class="p">(),</span>
+</span><span data-line="719">                        <span class="p">)</span>
+</span><span data-line="720">                    <span class="k">else</span><span class="p">:</span>
+</span><span data-line="721">                        <span class="n">log</span><span class="o">.</span><span class="n">alarm</span><span class="p">(</span>
+</span><span data-line="722">                            <span class="s2">"Error updating the training settings for task: "</span>
+</span><span data-line="723">                            <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">,</span>
+</span><span data-line="724">                            <span class="n">subject</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">subject</span><span class="p">,</span>
+</span><span data-line="725">                            <span class="n">exception</span><span class="o">=</span><span class="n">traceback</span><span class="o">.</span><span class="n">format_exc</span><span class="p">(),</span>
+</span><span data-line="726">                        <span class="p">)</span>
+</span><span data-line="727">        <span class="k">return</span> <span class="n">save</span><span class="p">,</span> <span class="n">duration</span><span class="p">,</span> <span class="n">trials</span><span class="p">,</span> <span class="n">water</span><span class="p">,</span> <span class="n">settings_str</span></div>
 
-</span><span data-line="718">
+</span><span data-line="728">
 <div class="viewcode-block" id="TaskBase.save_json">
 <a class="viewcode-back" href="../../../api_generated/village.custom_classes.task_base.TaskBase.html#village.custom_classes.task_base.TaskBase.save_json">[docs]</a>
-</span><span data-line="719">    <span class="k">def</span><span class="w"> </span><span class="nf">save_json</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">run_mode</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="720"><span class="w">        </span><span class="sd">"""Saves the session settings to a JSON file.</span>
-</span><span data-line="721">
-</span><span data-line="722"><span class="sd">        Args:</span>
-</span><span data-line="723"><span class="sd">            run_mode (str): The execution mode string.</span>
-</span><span data-line="724">
-</span><span data-line="725"><span class="sd">        Returns:</span>
-</span><span data-line="726"><span class="sd">            str: The JSON string containing the settings.</span>
-</span><span data-line="727"><span class="sd">        """</span>
-</span><span data-line="728">
-</span><span data-line="729">        <span class="n">dictionary</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-</span><span data-line="730">
-</span><span data-line="731">        <span class="n">default_properties_to_save</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"minimum_duration"</span><span class="p">,</span> <span class="s2">"maximum_duration"</span><span class="p">]</span>
-</span><span data-line="732">        <span class="n">default_properties_to_not_save</span> <span class="o">=</span> <span class="p">[</span>
-</span><span data-line="733">            <span class="s2">"next_task"</span><span class="p">,</span>
-</span><span data-line="734">            <span class="s2">"refractory_period"</span><span class="p">,</span>
-</span><span data-line="735">            <span class="s2">"observations"</span><span class="p">,</span>
-</span><span data-line="736">        <span class="p">]</span>
-</span><span data-line="737">        <span class="n">default_properties</span> <span class="o">=</span> <span class="n">default_properties_to_save</span> <span class="o">+</span> <span class="n">default_properties_to_not_save</span>
-</span><span data-line="738">        <span class="n">extra_properties</span> <span class="o">=</span> <span class="p">[</span>
-</span><span data-line="739">            <span class="n">prop</span> <span class="k">for</span> <span class="n">prop</span> <span class="ow">in</span> <span class="nb">vars</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">settings</span><span class="p">)</span> <span class="k">if</span> <span class="n">prop</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">default_properties</span>
-</span><span data-line="740">        <span class="p">]</span>
-</span><span data-line="741">        <span class="n">properties</span> <span class="o">=</span> <span class="n">default_properties_to_save</span> <span class="o">+</span> <span class="n">extra_properties</span>
-</span><span data-line="742">
-</span><span data-line="743">        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">properties</span><span class="p">:</span>
-</span><span data-line="744">            <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">settings</span><span class="p">,</span> <span class="n">name</span><span class="p">):</span>
-</span><span data-line="745">                <span class="n">value</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">settings</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
-</span><span data-line="746">                <span class="n">dictionary</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>
-</span><span data-line="747">
-</span><span data-line="748">        <span class="n">dictionary</span><span class="p">[</span><span class="s2">"run_mode"</span><span class="p">]</span> <span class="o">=</span> <span class="n">run_mode</span>
-</span><span data-line="749">        <span class="n">dictionary</span><span class="p">[</span><span class="s2">"observations"</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">settings</span><span class="o">.</span><span class="n">observations</span>
-</span><span data-line="750">        <span class="n">json_string</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">dictionary</span><span class="p">)</span>
-</span><span data-line="751">
-</span><span data-line="752">        <span class="k">with</span> <span class="n">Path</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">session_settings_path</span><span class="p">)</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">"w"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
-</span><span data-line="753">            <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">json_string</span><span class="p">)</span>
-</span><span data-line="754">
-</span><span data-line="755">        <span class="k">return</span> <span class="n">json_string</span></div>
+</span><span data-line="729">    <span class="k">def</span><span class="w"> </span><span class="nf">save_json</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">run_mode</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="730"><span class="w">        </span><span class="sd">"""Saves the session settings to a JSON file.</span>
+</span><span data-line="731">
+</span><span data-line="732"><span class="sd">        Args:</span>
+</span><span data-line="733"><span class="sd">            run_mode (str): The execution mode string.</span>
+</span><span data-line="734">
+</span><span data-line="735"><span class="sd">        Returns:</span>
+</span><span data-line="736"><span class="sd">            str: The JSON string containing the settings.</span>
+</span><span data-line="737"><span class="sd">        """</span>
+</span><span data-line="738">
+</span><span data-line="739">        <span class="n">dictionary</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
+</span><span data-line="740">
+</span><span data-line="741">        <span class="n">default_properties_to_save</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"minimum_duration"</span><span class="p">,</span> <span class="s2">"maximum_duration"</span><span class="p">]</span>
+</span><span data-line="742">        <span class="n">default_properties_to_not_save</span> <span class="o">=</span> <span class="p">[</span>
+</span><span data-line="743">            <span class="s2">"next_task"</span><span class="p">,</span>
+</span><span data-line="744">            <span class="s2">"refractory_period"</span><span class="p">,</span>
+</span><span data-line="745">            <span class="s2">"observations"</span><span class="p">,</span>
+</span><span data-line="746">        <span class="p">]</span>
+</span><span data-line="747">        <span class="n">default_properties</span> <span class="o">=</span> <span class="n">default_properties_to_save</span> <span class="o">+</span> <span class="n">default_properties_to_not_save</span>
+</span><span data-line="748">        <span class="n">extra_properties</span> <span class="o">=</span> <span class="p">[</span>
+</span><span data-line="749">            <span class="n">prop</span> <span class="k">for</span> <span class="n">prop</span> <span class="ow">in</span> <span class="nb">vars</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">settings</span><span class="p">)</span> <span class="k">if</span> <span class="n">prop</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">default_properties</span>
+</span><span data-line="750">        <span class="p">]</span>
+</span><span data-line="751">        <span class="n">properties</span> <span class="o">=</span> <span class="n">default_properties_to_save</span> <span class="o">+</span> <span class="n">extra_properties</span>
+</span><span data-line="752">
+</span><span data-line="753">        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">properties</span><span class="p">:</span>
+</span><span data-line="754">            <span class="k">if</span> <span class="nb">hasattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">settings</span><span class="p">,</span> <span class="n">name</span><span class="p">):</span>
+</span><span data-line="755">                <span class="n">value</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">settings</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span>
+</span><span data-line="756">                <span class="n">dictionary</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="n">value</span>
+</span><span data-line="757">
+</span><span data-line="758">        <span class="n">dictionary</span><span class="p">[</span><span class="s2">"run_mode"</span><span class="p">]</span> <span class="o">=</span> <span class="n">run_mode</span>
+</span><span data-line="759">        <span class="n">dictionary</span><span class="p">[</span><span class="s2">"observations"</span><span class="p">]</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">settings</span><span class="o">.</span><span class="n">observations</span>
+</span><span data-line="760">        <span class="n">json_string</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">dictionary</span><span class="p">)</span>
+</span><span data-line="761">
+</span><span data-line="762">        <span class="k">with</span> <span class="n">Path</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">session_settings_path</span><span class="p">)</span><span class="o">.</span><span class="n">open</span><span class="p">(</span><span class="s2">"w"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+</span><span data-line="763">            <span class="n">f</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">json_string</span><span class="p">)</span>
+</span><span data-line="764">
+</span><span data-line="765">        <span class="k">return</span> <span class="n">json_string</span></div>
 
-</span><span data-line="756">
+</span><span data-line="766">
 <div class="viewcode-block" id="TaskBase.save_csv">
 <a class="viewcode-back" href="../../../api_generated/village.custom_classes.task_base.TaskBase.html#village.custom_classes.task_base.TaskBase.save_csv">[docs]</a>
-</span><span data-line="757">    <span class="k">def</span><span class="w"> </span><span class="nf">save_csv</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">run_mode</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">bool</span><span class="p">]:</span>
-</span><span data-line="758"><span class="w">        </span><span class="sd">"""Saves the session data to CSV files.</span>
-</span><span data-line="759">
-</span><span data-line="760"><span class="sd">        Processes raw data, saves raw and clean session files, and updates the</span>
-</span><span data-line="761"><span class="sd">        subject's cumulative data file.</span>
-</span><span data-line="762">
-</span><span data-line="763"><span class="sd">        Args:</span>
-</span><span data-line="764"><span class="sd">            run_mode (str): The execution mode string.</span>
-</span><span data-line="765">
-</span><span data-line="766"><span class="sd">        Returns:</span>
-</span><span data-line="767"><span class="sd">            Tuple[float, int, int, bool]: Duration, trial count, water consumed,</span>
-</span><span data-line="768"><span class="sd">            and success status.</span>
-</span><span data-line="769"><span class="sd">        """</span>
-</span><span data-line="770">
-</span><span data-line="771">        <span class="n">duration</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span>
-</span><span data-line="772">        <span class="n">trials</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
-</span><span data-line="773">        <span class="n">water</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
-</span><span data-line="774">        <span class="c1"># Manual runs are not part of the automated corridor pipeline, so these</span>
-</span><span data-line="775">        <span class="c1"># issues are only ever logged locally -- never sent as Telegram alarms.</span>
-</span><span data-line="776">        <span class="n">is_manual</span> <span class="o">=</span> <span class="n">run_mode</span> <span class="o">==</span> <span class="s2">"Manual"</span>
-</span><span data-line="777">
-</span><span data-line="778">        <span class="bp">self</span><span class="o">.</span><span class="n">raw_df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">rt_session_path</span><span class="p">,</span> <span class="n">sep</span><span class="o">=</span><span class="s2">";"</span><span class="p">)</span>
-</span><span data-line="779">
-</span><span data-line="780">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">raw_df</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">100000</span><span class="p">:</span>
-</span><span data-line="781">            <span class="n">message</span> <span class="o">=</span> <span class="p">(</span>
-</span><span data-line="782">                <span class="s2">"The session file is very large, probably due to"</span>
-</span><span data-line="783">                <span class="o">+</span> <span class="s2">" overdetections in some of the ports"</span>
-</span><span data-line="784">            <span class="p">)</span>
-</span><span data-line="785">            <span class="k">if</span> <span class="n">is_manual</span><span class="p">:</span>
-</span><span data-line="786">                <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="n">subject</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">subject</span><span class="p">)</span>
-</span><span data-line="787">            <span class="k">else</span><span class="p">:</span>
-</span><span data-line="788">                <span class="n">log</span><span class="o">.</span><span class="n">alarm</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="n">subject</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">subject</span><span class="p">)</span>
+</span><span data-line="767">    <span class="k">def</span><span class="w"> </span><span class="nf">save_csv</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">run_mode</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">float</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">int</span><span class="p">,</span> <span class="nb">bool</span><span class="p">]:</span>
+</span><span data-line="768"><span class="w">        </span><span class="sd">"""Saves the session data to CSV files.</span>
+</span><span data-line="769">
+</span><span data-line="770"><span class="sd">        Processes raw data, saves raw and clean session files, and updates the</span>
+</span><span data-line="771"><span class="sd">        subject's cumulative data file.</span>
+</span><span data-line="772">
+</span><span data-line="773"><span class="sd">        Args:</span>
+</span><span data-line="774"><span class="sd">            run_mode (str): The execution mode string.</span>
+</span><span data-line="775">
+</span><span data-line="776"><span class="sd">        Returns:</span>
+</span><span data-line="777"><span class="sd">            Tuple[float, int, int, bool]: Duration, trial count, water consumed,</span>
+</span><span data-line="778"><span class="sd">            and success status.</span>
+</span><span data-line="779"><span class="sd">        """</span>
+</span><span data-line="780">
+</span><span data-line="781">        <span class="n">duration</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span>
+</span><span data-line="782">        <span class="n">trials</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
+</span><span data-line="783">        <span class="n">water</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
+</span><span data-line="784">        <span class="c1"># Manual runs are not part of the automated corridor pipeline, so these</span>
+</span><span data-line="785">        <span class="c1"># issues are only ever logged locally -- never sent as Telegram alarms.</span>
+</span><span data-line="786">        <span class="n">is_manual</span> <span class="o">=</span> <span class="n">run_mode</span> <span class="o">==</span> <span class="s2">"Manual"</span>
+</span><span data-line="787">
+</span><span data-line="788">        <span class="bp">self</span><span class="o">.</span><span class="n">raw_df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">rt_session_path</span><span class="p">,</span> <span class="n">sep</span><span class="o">=</span><span class="s2">";"</span><span class="p">)</span>
 </span><span data-line="789">
-</span><span data-line="790">        <span class="c1"># Saved if at least one trial was completed. session_df gets a row only</span>
-</span><span data-line="791">        <span class="c1"># when a trial finishes (after_trial), so the trial still running when</span>
-</span><span data-line="792">        <span class="c1"># the session stopped is not in it -- the raw file keeps everything.</span>
-</span><span data-line="793">        <span class="n">trials</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">session_df</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-</span><span data-line="794">
-</span><span data-line="795">        <span class="k">if</span> <span class="n">trials</span> <span class="o">&gt;=</span> <span class="mi">1</span><span class="p">:</span>
-</span><span data-line="796">            <span class="n">non_nan_values</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">raw_df</span><span class="p">[</span><span class="s2">"START"</span><span class="p">]</span><span class="o">.</span><span class="n">dropna</span><span class="p">()</span>
-</span><span data-line="797">            <span class="c1"># sort it</span>
-</span><span data-line="798">            <span class="n">non_nan_values</span> <span class="o">=</span> <span class="n">non_nan_values</span><span class="o">.</span><span class="n">sort_values</span><span class="p">(</span><span class="n">ascending</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="790">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">raw_df</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&gt;</span> <span class="mi">100000</span><span class="p">:</span>
+</span><span data-line="791">            <span class="n">message</span> <span class="o">=</span> <span class="p">(</span>
+</span><span data-line="792">                <span class="s2">"The session file is very large, probably due to"</span>
+</span><span data-line="793">                <span class="o">+</span> <span class="s2">" overdetections in some of the ports"</span>
+</span><span data-line="794">            <span class="p">)</span>
+</span><span data-line="795">            <span class="k">if</span> <span class="n">is_manual</span><span class="p">:</span>
+</span><span data-line="796">                <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="n">subject</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">subject</span><span class="p">)</span>
+</span><span data-line="797">            <span class="k">else</span><span class="p">:</span>
+</span><span data-line="798">                <span class="n">log</span><span class="o">.</span><span class="n">alarm</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="n">subject</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">subject</span><span class="p">)</span>
 </span><span data-line="799">
-</span><span data-line="800">            <span class="k">if</span> <span class="ow">not</span> <span class="n">non_nan_values</span><span class="o">.</span><span class="n">empty</span><span class="p">:</span>
-</span><span data-line="801">                <span class="n">duration</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">non_nan_values</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">non_nan_values</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
-</span><span data-line="802">                <span class="n">duration</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="n">duration</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
-</span><span data-line="803">
-</span><span data-line="804">            <span class="bp">self</span><span class="o">.</span><span class="n">raw_df</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">raw_session_path</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">header</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">sep</span><span class="o">=</span><span class="s2">";"</span><span class="p">)</span>
-</span><span data-line="805">
-</span><span data-line="806">            <span class="k">try</span><span class="p">:</span>
-</span><span data-line="807">                <span class="n">water</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">session_df</span><span class="p">[</span><span class="s2">"water"</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>
-</span><span data-line="808">            <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
-</span><span data-line="809">                <span class="n">water</span> <span class="o">=</span> <span class="mi">0</span>
-</span><span data-line="810">
-</span><span data-line="811">            <span class="k">if</span> <span class="n">water</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">settings</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"NO_WATER_DRUNK"</span><span class="p">)</span> <span class="o">==</span> <span class="n">Active</span><span class="o">.</span><span class="n">ON</span><span class="p">:</span>
-</span><span data-line="812">                <span class="n">message</span> <span class="o">=</span> <span class="s2">"No water was drunk in task: "</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span>
-</span><span data-line="813">                <span class="k">if</span> <span class="n">is_manual</span><span class="p">:</span>
-</span><span data-line="814">                    <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="n">subject</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">subject</span><span class="p">)</span>
-</span><span data-line="815">                <span class="k">else</span><span class="p">:</span>
-</span><span data-line="816">                    <span class="n">log</span><span class="o">.</span><span class="n">alarm</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="n">subject</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">subject</span><span class="p">)</span>
-</span><span data-line="817">
-</span><span data-line="818">            <span class="bp">self</span><span class="o">.</span><span class="n">session_df</span><span class="p">[</span><span class="s2">"run_mode"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="n">run_mode</span><span class="p">]</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">session_df</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-</span><span data-line="819">            <span class="bp">self</span><span class="o">.</span><span class="n">session_df</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">session_path</span><span class="p">,</span> <span class="n">header</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">sep</span><span class="o">=</span><span class="s2">";"</span><span class="p">)</span>
+</span><span data-line="800">        <span class="c1"># Saved if at least one trial was completed. session_df gets a row only</span>
+</span><span data-line="801">        <span class="c1"># when a trial finishes (after_trial), so the trial still running when</span>
+</span><span data-line="802">        <span class="c1"># the session stopped is not in it -- the raw file keeps everything.</span>
+</span><span data-line="803">        <span class="n">trials</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">session_df</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+</span><span data-line="804">
+</span><span data-line="805">        <span class="k">if</span> <span class="n">trials</span> <span class="o">&gt;=</span> <span class="mi">1</span><span class="p">:</span>
+</span><span data-line="806">            <span class="n">non_nan_values</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">raw_df</span><span class="p">[</span><span class="s2">"START"</span><span class="p">]</span><span class="o">.</span><span class="n">dropna</span><span class="p">()</span>
+</span><span data-line="807">            <span class="c1"># sort it</span>
+</span><span data-line="808">            <span class="n">non_nan_values</span> <span class="o">=</span> <span class="n">non_nan_values</span><span class="o">.</span><span class="n">sort_values</span><span class="p">(</span><span class="n">ascending</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="809">
+</span><span data-line="810">            <span class="k">if</span> <span class="ow">not</span> <span class="n">non_nan_values</span><span class="o">.</span><span class="n">empty</span><span class="p">:</span>
+</span><span data-line="811">                <span class="n">duration</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">non_nan_values</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">non_nan_values</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+</span><span data-line="812">                <span class="n">duration</span> <span class="o">=</span> <span class="nb">round</span><span class="p">(</span><span class="n">duration</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
+</span><span data-line="813">
+</span><span data-line="814">            <span class="bp">self</span><span class="o">.</span><span class="n">raw_df</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">raw_session_path</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">header</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">sep</span><span class="o">=</span><span class="s2">";"</span><span class="p">)</span>
+</span><span data-line="815">
+</span><span data-line="816">            <span class="k">try</span><span class="p">:</span>
+</span><span data-line="817">                <span class="n">water</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">session_df</span><span class="p">[</span><span class="s2">"water"</span><span class="p">]</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>
+</span><span data-line="818">            <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+</span><span data-line="819">                <span class="n">water</span> <span class="o">=</span> <span class="mi">0</span>
 </span><span data-line="820">
-</span><span data-line="821">            <span class="k">try</span><span class="p">:</span>
-</span><span data-line="822">                <span class="bp">self</span><span class="o">.</span><span class="n">subject_df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span>
-</span><span data-line="823">                    <span class="bp">self</span><span class="o">.</span><span class="n">subject_path</span><span class="p">,</span> <span class="n">sep</span><span class="o">=</span><span class="s2">";"</span><span class="p">,</span> <span class="n">low_memory</span><span class="o">=</span><span class="kc">False</span>
-</span><span data-line="824">                <span class="p">)</span>
-</span><span data-line="825">
-</span><span data-line="826">                <span class="bp">self</span><span class="o">.</span><span class="n">session_df</span><span class="p">[</span><span class="s2">"session"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span>
-</span><span data-line="827">                    <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">subject_df</span><span class="p">[</span><span class="s2">"session"</span><span class="p">]</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span> <span class="o">+</span> <span class="mi">1</span>
-</span><span data-line="828">                <span class="p">]</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">session_df</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-</span><span data-line="829">                <span class="bp">self</span><span class="o">.</span><span class="n">subject_df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">(</span>
-</span><span data-line="830">                    <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">subject_df</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">session_df</span><span class="p">],</span> <span class="n">sort</span><span class="o">=</span><span class="kc">True</span>
-</span><span data-line="831">                <span class="p">)</span>
-</span><span data-line="832">            <span class="k">except</span> <span class="ne">FileNotFoundError</span><span class="p">:</span>
-</span><span data-line="833">                <span class="bp">self</span><span class="o">.</span><span class="n">session_df</span><span class="p">[</span><span class="s2">"session"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">session_df</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-</span><span data-line="834">                <span class="bp">self</span><span class="o">.</span><span class="n">subject_df</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">session_df</span>
+</span><span data-line="821">            <span class="k">if</span> <span class="n">water</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">settings</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"NO_WATER_DRUNK"</span><span class="p">)</span> <span class="o">==</span> <span class="n">Active</span><span class="o">.</span><span class="n">ON</span><span class="p">:</span>
+</span><span data-line="822">                <span class="n">message</span> <span class="o">=</span> <span class="s2">"No water was drunk in task: "</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span>
+</span><span data-line="823">                <span class="k">if</span> <span class="n">is_manual</span><span class="p">:</span>
+</span><span data-line="824">                    <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="n">subject</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">subject</span><span class="p">)</span>
+</span><span data-line="825">                <span class="k">else</span><span class="p">:</span>
+</span><span data-line="826">                    <span class="n">log</span><span class="o">.</span><span class="n">alarm</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="n">subject</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">subject</span><span class="p">)</span>
+</span><span data-line="827">
+</span><span data-line="828">            <span class="bp">self</span><span class="o">.</span><span class="n">session_df</span><span class="p">[</span><span class="s2">"run_mode"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="n">run_mode</span><span class="p">]</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">session_df</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+</span><span data-line="829">            <span class="bp">self</span><span class="o">.</span><span class="n">session_df</span><span class="o">.</span><span class="n">to_csv</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">session_path</span><span class="p">,</span> <span class="n">header</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">sep</span><span class="o">=</span><span class="s2">";"</span><span class="p">)</span>
+</span><span data-line="830">
+</span><span data-line="831">            <span class="k">try</span><span class="p">:</span>
+</span><span data-line="832">                <span class="bp">self</span><span class="o">.</span><span class="n">subject_df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">read_csv</span><span class="p">(</span>
+</span><span data-line="833">                    <span class="bp">self</span><span class="o">.</span><span class="n">subject_path</span><span class="p">,</span> <span class="n">sep</span><span class="o">=</span><span class="s2">";"</span><span class="p">,</span> <span class="n">low_memory</span><span class="o">=</span><span class="kc">False</span>
+</span><span data-line="834">                <span class="p">)</span>
 </span><span data-line="835">
-</span><span data-line="836">            <span class="c1"># the same order as when it is rebuilt from the sessions</span>
-</span><span data-line="837">            <span class="bp">self</span><span class="o">.</span><span class="n">subject_df</span> <span class="o">=</span> <span class="n">order_subject_columns</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">subject_df</span><span class="p">)</span>
-</span><span data-line="838">
-</span><span data-line="839">            <span class="c1"># The subject's whole history: replaced atomically, so a power cut</span>
-</span><span data-line="840">            <span class="c1"># while saving never leaves it half written</span>
-</span><span data-line="841">            <span class="n">write_csv_atomic</span><span class="p">(</span>
-</span><span data-line="842">                <span class="bp">self</span><span class="o">.</span><span class="n">subject_df</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">subject_path</span><span class="p">,</span> <span class="n">header</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">sep</span><span class="o">=</span><span class="s2">";"</span>
-</span><span data-line="843">            <span class="p">)</span>
-</span><span data-line="844">
-</span><span data-line="845">            <span class="k">def</span><span class="w"> </span><span class="nf">safe_to_numeric</span><span class="p">(</span><span class="n">series</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
-</span><span data-line="846">                <span class="k">try</span><span class="p">:</span>
-</span><span data-line="847">                    <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">to_numeric</span><span class="p">(</span><span class="n">series</span><span class="p">)</span>
-</span><span data-line="848">                <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
-</span><span data-line="849">                    <span class="k">return</span> <span class="n">series</span>
-</span><span data-line="850">
-</span><span data-line="851">            <span class="bp">self</span><span class="o">.</span><span class="n">subject_df</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">subject_df</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="n">safe_to_numeric</span><span class="p">)</span>
-</span><span data-line="852">
-</span><span data-line="853">            <span class="k">return</span> <span class="n">duration</span><span class="p">,</span> <span class="n">trials</span><span class="p">,</span> <span class="n">water</span><span class="p">,</span> <span class="kc">True</span>
-</span><span data-line="854">        <span class="k">else</span><span class="p">:</span>
-</span><span data-line="855">            <span class="k">if</span> <span class="n">settings</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"NO_TRIALS_PERFORMED"</span><span class="p">)</span> <span class="o">==</span> <span class="n">Active</span><span class="o">.</span><span class="n">ON</span><span class="p">:</span>
-</span><span data-line="856">                <span class="n">message</span> <span class="o">=</span> <span class="s2">"No trials were recorded in task: "</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span>
-</span><span data-line="857">                <span class="k">if</span> <span class="n">is_manual</span><span class="p">:</span>
-</span><span data-line="858">                    <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="n">subject</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">subject</span><span class="p">)</span>
-</span><span data-line="859">                <span class="k">else</span><span class="p">:</span>
-</span><span data-line="860">                    <span class="n">log</span><span class="o">.</span><span class="n">alarm</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="n">subject</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">subject</span><span class="p">)</span>
-</span><span data-line="861">            <span class="k">return</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="kc">False</span></div>
-
+</span><span data-line="836">                <span class="bp">self</span><span class="o">.</span><span class="n">session_df</span><span class="p">[</span><span class="s2">"session"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span>
+</span><span data-line="837">                    <span class="nb">int</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">subject_df</span><span class="p">[</span><span class="s2">"session"</span><span class="p">]</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span> <span class="o">+</span> <span class="mi">1</span>
+</span><span data-line="838">                <span class="p">]</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">session_df</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+</span><span data-line="839">                <span class="bp">self</span><span class="o">.</span><span class="n">subject_df</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">(</span>
+</span><span data-line="840">                    <span class="p">[</span><span class="bp">self</span><span class="o">.</span><span class="n">subject_df</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">session_df</span><span class="p">],</span> <span class="n">sort</span><span class="o">=</span><span class="kc">True</span>
+</span><span data-line="841">                <span class="p">)</span>
+</span><span data-line="842">            <span class="k">except</span> <span class="ne">FileNotFoundError</span><span class="p">:</span>
+</span><span data-line="843">                <span class="bp">self</span><span class="o">.</span><span class="n">session_df</span><span class="p">[</span><span class="s2">"session"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">session_df</span><span class="o">.</span><span class="n">shape</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+</span><span data-line="844">                <span class="bp">self</span><span class="o">.</span><span class="n">subject_df</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">session_df</span>
+</span><span data-line="845">
+</span><span data-line="846">            <span class="c1"># the same order as when it is rebuilt from the sessions</span>
+</span><span data-line="847">            <span class="bp">self</span><span class="o">.</span><span class="n">subject_df</span> <span class="o">=</span> <span class="n">order_subject_columns</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">subject_df</span><span class="p">)</span>
+</span><span data-line="848">
+</span><span data-line="849">            <span class="c1"># The subject's whole history: replaced atomically, so a power cut</span>
+</span><span data-line="850">            <span class="c1"># while saving never leaves it half written</span>
+</span><span data-line="851">            <span class="n">write_csv_atomic</span><span class="p">(</span>
+</span><span data-line="852">                <span class="bp">self</span><span class="o">.</span><span class="n">subject_df</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">subject_path</span><span class="p">,</span> <span class="n">header</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">sep</span><span class="o">=</span><span class="s2">";"</span>
+</span><span data-line="853">            <span class="p">)</span>
+</span><span data-line="854">
+</span><span data-line="855">            <span class="k">def</span><span class="w"> </span><span class="nf">safe_to_numeric</span><span class="p">(</span><span class="n">series</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Any</span><span class="p">:</span>
+</span><span data-line="856">                <span class="k">try</span><span class="p">:</span>
+</span><span data-line="857">                    <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">to_numeric</span><span class="p">(</span><span class="n">series</span><span class="p">)</span>
+</span><span data-line="858">                <span class="k">except</span> <span class="ne">Exception</span><span class="p">:</span>
+</span><span data-line="859">                    <span class="k">return</span> <span class="n">series</span>
+</span><span data-line="860">
+</span><span data-line="861">            <span class="bp">self</span><span class="o">.</span><span class="n">subject_df</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">subject_df</span><span class="o">.</span><span class="n">apply</span><span class="p">(</span><span class="n">safe_to_numeric</span><span class="p">)</span>
 </span><span data-line="862">
+</span><span data-line="863">            <span class="k">return</span> <span class="n">duration</span><span class="p">,</span> <span class="n">trials</span><span class="p">,</span> <span class="n">water</span><span class="p">,</span> <span class="kc">True</span>
+</span><span data-line="864">        <span class="k">else</span><span class="p">:</span>
+</span><span data-line="865">            <span class="k">if</span> <span class="n">settings</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"NO_TRIALS_PERFORMED"</span><span class="p">)</span> <span class="o">==</span> <span class="n">Active</span><span class="o">.</span><span class="n">ON</span><span class="p">:</span>
+</span><span data-line="866">                <span class="n">message</span> <span class="o">=</span> <span class="s2">"No trials were recorded in task: "</span> <span class="o">+</span> <span class="bp">self</span><span class="o">.</span><span class="n">name</span>
+</span><span data-line="867">                <span class="k">if</span> <span class="n">is_manual</span><span class="p">:</span>
+</span><span data-line="868">                    <span class="n">log</span><span class="o">.</span><span class="n">info</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="n">subject</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">subject</span><span class="p">)</span>
+</span><span data-line="869">                <span class="k">else</span><span class="p">:</span>
+</span><span data-line="870">                    <span class="n">log</span><span class="o">.</span><span class="n">alarm</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="n">subject</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">subject</span><span class="p">)</span>
+</span><span data-line="871">            <span class="k">return</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="kc">False</span></div>
+
+</span><span data-line="872">
 <div class="viewcode-block" id="TaskBase.get_name">
 <a class="viewcode-back" href="../../../api_generated/village.custom_classes.task_base.TaskBase.html#village.custom_classes.task_base.TaskBase.get_name">[docs]</a>
-</span><span data-line="863">    <span class="nd">@classmethod</span>
-</span><span data-line="864">    <span class="k">def</span><span class="w"> </span><span class="nf">get_name</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-</span><span data-line="865"><span class="w">        </span><span class="sd">"""Returns the name of the task class."""</span>
-</span><span data-line="866">        <span class="n">name</span> <span class="o">=</span> <span class="bp">cls</span><span class="o">.</span><span class="vm">__name__</span>
-</span><span data-line="867">        <span class="k">if</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">"TaskBase"</span><span class="p">:</span>
-</span><span data-line="868">            <span class="k">return</span> <span class="s2">"None"</span>
-</span><span data-line="869">        <span class="k">else</span><span class="p">:</span>
-</span><span data-line="870">            <span class="k">return</span> <span class="n">name</span></div>
+</span><span data-line="873">    <span class="nd">@classmethod</span>
+</span><span data-line="874">    <span class="k">def</span><span class="w"> </span><span class="nf">get_name</span><span class="p">(</span><span class="bp">cls</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+</span><span data-line="875"><span class="w">        </span><span class="sd">"""Returns the name of the task class."""</span>
+</span><span data-line="876">        <span class="n">name</span> <span class="o">=</span> <span class="bp">cls</span><span class="o">.</span><span class="vm">__name__</span>
+</span><span data-line="877">        <span class="k">if</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">"TaskBase"</span><span class="p">:</span>
+</span><span data-line="878">            <span class="k">return</span> <span class="s2">"None"</span>
+</span><span data-line="879">        <span class="k">else</span><span class="p">:</span>
+</span><span data-line="880">            <span class="k">return</span> <span class="n">name</span></div>
 
-</span><span data-line="871">
+</span><span data-line="881">
 <div class="viewcode-block" id="TaskBase.create_paths">
 <a class="viewcode-back" href="../../../api_generated/village.custom_classes.task_base.TaskBase.html#village.custom_classes.task_base.TaskBase.create_paths">[docs]</a>
-</span><span data-line="872">    <span class="k">def</span><span class="w"> </span><span class="nf">create_paths</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-</span><span data-line="873"><span class="w">        </span><span class="sd">"""Sets up file and directory paths for the session."""</span>
-</span><span data-line="874">        <span class="n">start_time</span> <span class="o">=</span> <span class="n">time_utils</span><span class="o">.</span><span class="n">now</span><span class="p">()</span>
-</span><span data-line="875">        <span class="bp">self</span><span class="o">.</span><span class="n">date</span> <span class="o">=</span> <span class="n">time_utils</span><span class="o">.</span><span class="n">string_from_date</span><span class="p">(</span><span class="n">start_time</span><span class="p">)</span>
-</span><span data-line="876">        <span class="n">start_time_str</span> <span class="o">=</span> <span class="n">time_utils</span><span class="o">.</span><span class="n">filename_string_from_date</span><span class="p">(</span><span class="n">start_time</span><span class="p">)</span>
-</span><span data-line="877">
-</span><span data-line="878">        <span class="bp">self</span><span class="o">.</span><span class="n">filename</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">subject</span><span class="p">)</span> <span class="o">+</span> <span class="s2">"_"</span> <span class="o">+</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">)</span> <span class="o">+</span> <span class="s2">"_"</span> <span class="o">+</span> <span class="n">start_time_str</span>
-</span><span data-line="879">        <span class="bp">self</span><span class="o">.</span><span class="n">rt_session_path</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span>
-</span><span data-line="880">            <span class="n">Path</span><span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"SESSIONS_DIRECTORY"</span><span class="p">),</span> <span class="s2">"session.csv"</span><span class="p">)</span>
-</span><span data-line="881">        <span class="p">)</span>
-</span><span data-line="882">
-</span><span data-line="883">        <span class="n">directory</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"SESSIONS_DIRECTORY"</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">subject</span><span class="p">)</span>
-</span><span data-line="884">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">subject</span> <span class="o">!=</span> <span class="s2">"None"</span><span class="p">:</span>
-</span><span data-line="885">            <span class="n">directory</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span data-line="886">        <span class="bp">self</span><span class="o">.</span><span class="n">sessions_directory</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">directory</span><span class="p">)</span>
+</span><span data-line="882">    <span class="k">def</span><span class="w"> </span><span class="nf">create_paths</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+</span><span data-line="883"><span class="w">        </span><span class="sd">"""Sets up file and directory paths for the session."""</span>
+</span><span data-line="884">        <span class="n">start_time</span> <span class="o">=</span> <span class="n">time_utils</span><span class="o">.</span><span class="n">now</span><span class="p">()</span>
+</span><span data-line="885">        <span class="bp">self</span><span class="o">.</span><span class="n">date</span> <span class="o">=</span> <span class="n">time_utils</span><span class="o">.</span><span class="n">string_from_date</span><span class="p">(</span><span class="n">start_time</span><span class="p">)</span>
+</span><span data-line="886">        <span class="n">start_time_str</span> <span class="o">=</span> <span class="n">time_utils</span><span class="o">.</span><span class="n">filename_string_from_date</span><span class="p">(</span><span class="n">start_time</span><span class="p">)</span>
 </span><span data-line="887">
-</span><span data-line="888">        <span class="n">directory</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"VIDEOS_DIRECTORY"</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">subject</span><span class="p">)</span>
-</span><span data-line="889">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">subject</span> <span class="o">!=</span> <span class="s2">"None"</span><span class="p">:</span>
-</span><span data-line="890">            <span class="n">directory</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-</span><span data-line="891">        <span class="bp">self</span><span class="o">.</span><span class="n">video_directory</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">directory</span><span class="p">)</span>
+</span><span data-line="888">        <span class="bp">self</span><span class="o">.</span><span class="n">filename</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">subject</span><span class="p">)</span> <span class="o">+</span> <span class="s2">"_"</span> <span class="o">+</span> <span class="nb">str</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">name</span><span class="p">)</span> <span class="o">+</span> <span class="s2">"_"</span> <span class="o">+</span> <span class="n">start_time_str</span>
+</span><span data-line="889">        <span class="bp">self</span><span class="o">.</span><span class="n">rt_session_path</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span>
+</span><span data-line="890">            <span class="n">Path</span><span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"SESSIONS_DIRECTORY"</span><span class="p">),</span> <span class="s2">"session.csv"</span><span class="p">)</span>
+</span><span data-line="891">        <span class="p">)</span>
 </span><span data-line="892">
-</span><span data-line="893">        <span class="bp">self</span><span class="o">.</span><span class="n">raw_session_path</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span>
-</span><span data-line="894">            <span class="n">Path</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sessions_directory</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">filename</span> <span class="o">+</span> <span class="s2">"_RAW.csv"</span><span class="p">)</span>
-</span><span data-line="895">        <span class="p">)</span>
-</span><span data-line="896">        <span class="bp">self</span><span class="o">.</span><span class="n">session_path</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sessions_directory</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">filename</span> <span class="o">+</span> <span class="s2">".csv"</span><span class="p">))</span>
-</span><span data-line="897">        <span class="bp">self</span><span class="o">.</span><span class="n">session_settings_path</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span>
-</span><span data-line="898">            <span class="n">Path</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sessions_directory</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">filename</span> <span class="o">+</span> <span class="s2">".json"</span><span class="p">)</span>
-</span><span data-line="899">        <span class="p">)</span>
-</span><span data-line="900">
-</span><span data-line="901">        <span class="bp">self</span><span class="o">.</span><span class="n">video_path</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">video_directory</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">filename</span> <span class="o">+</span> <span class="s2">".mp4"</span><span class="p">))</span>
-</span><span data-line="902">        <span class="bp">self</span><span class="o">.</span><span class="n">video_data_path</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">video_directory</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">filename</span> <span class="o">+</span> <span class="s2">".csv"</span><span class="p">))</span>
-</span><span data-line="903">        <span class="bp">self</span><span class="o">.</span><span class="n">subject_path</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sessions_directory</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">subject</span> <span class="o">+</span> <span class="s2">".csv"</span><span class="p">))</span></div>
+</span><span data-line="893">        <span class="n">directory</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"SESSIONS_DIRECTORY"</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">subject</span><span class="p">)</span>
+</span><span data-line="894">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">subject</span> <span class="o">!=</span> <span class="s2">"None"</span><span class="p">:</span>
+</span><span data-line="895">            <span class="n">directory</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="896">        <span class="bp">self</span><span class="o">.</span><span class="n">sessions_directory</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">directory</span><span class="p">)</span>
+</span><span data-line="897">
+</span><span data-line="898">        <span class="n">directory</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">settings</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"VIDEOS_DIRECTORY"</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">subject</span><span class="p">)</span>
+</span><span data-line="899">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">subject</span> <span class="o">!=</span> <span class="s2">"None"</span><span class="p">:</span>
+</span><span data-line="900">            <span class="n">directory</span><span class="o">.</span><span class="n">mkdir</span><span class="p">(</span><span class="n">parents</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">exist_ok</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span><span data-line="901">        <span class="bp">self</span><span class="o">.</span><span class="n">video_directory</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">directory</span><span class="p">)</span>
+</span><span data-line="902">
+</span><span data-line="903">        <span class="bp">self</span><span class="o">.</span><span class="n">raw_session_path</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span>
+</span><span data-line="904">            <span class="n">Path</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sessions_directory</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">filename</span> <span class="o">+</span> <span class="s2">"_RAW.csv"</span><span class="p">)</span>
+</span><span data-line="905">        <span class="p">)</span>
+</span><span data-line="906">        <span class="bp">self</span><span class="o">.</span><span class="n">session_path</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sessions_directory</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">filename</span> <span class="o">+</span> <span class="s2">".csv"</span><span class="p">))</span>
+</span><span data-line="907">        <span class="bp">self</span><span class="o">.</span><span class="n">session_settings_path</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span>
+</span><span data-line="908">            <span class="n">Path</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sessions_directory</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">filename</span> <span class="o">+</span> <span class="s2">".json"</span><span class="p">)</span>
+</span><span data-line="909">        <span class="p">)</span>
+</span><span data-line="910">
+</span><span data-line="911">        <span class="bp">self</span><span class="o">.</span><span class="n">video_path</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">video_directory</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">filename</span> <span class="o">+</span> <span class="s2">".mp4"</span><span class="p">))</span>
+</span><span data-line="912">        <span class="bp">self</span><span class="o">.</span><span class="n">video_data_path</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">video_directory</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">filename</span> <span class="o">+</span> <span class="s2">".csv"</span><span class="p">))</span>
+</span><span data-line="913">        <span class="bp">self</span><span class="o">.</span><span class="n">subject_path</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">sessions_directory</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">subject</span> <span class="o">+</span> <span class="s2">".csv"</span><span class="p">))</span></div>
 </div>
 
 </span></pre></div>
@@ -1557,7 +1567,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../../../_static/documentation_options.js?v=db306038"></script>
+      <script src="../../../_static/documentation_options.js?v=338a687b"></script>
       <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../../../_static/design-tabs.js?v=fcb327ea"></script>
