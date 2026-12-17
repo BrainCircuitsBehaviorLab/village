@@ -22,7 +22,10 @@ does not matter.
    - `after_trial()` is called after every trial. It reads `self.trial_data` and saves
      values with `register_value`. Registering `water` is mandatory.
 3. `close()` is called once, when the session ends (session finished, stopped, or
-   error), after the last trial. It can be used to close files or connections.
+   error), after the last trial. It can be used to close files or connections. The
+   trial that was running has already been stopped and no more state machines are
+   run, but Bpod is still connected, so `close()` can still change its outputs, for
+   example to turn one off: `self.bpod.manual_override_output("BNC2Low")`.
 
 The session ends when it reaches `maximum_duration` (set in the training protocol),
 when the STOP button is pressed, or when your task sets `self.force_stop = True`. The

@@ -633,7 +633,10 @@ class TaskBase:
         """Closes the task, disconnects devices, and saves session data.
 
         Called by manager.disconnect_and_save once the task thread has stopped
-        (Bpod stopped and the thread joined), so session_df no longer changes.
+        (Bpod trial stopped and the thread joined), so session_df no longer
+        changes. The Bpod is still connected while close() runs, so the task can
+        use it there (to turn an output off, for example); it is disconnected
+        right after.
 
         Args:
             run_mode (str): The mode in which the task was run (e.g., "Manual").
@@ -662,6 +665,15 @@ class TaskBase:
             else:
                 log.alarm(
                     "Error closing the task: " + self.name,
+                    subject=self.subject,
+                    exception=traceback.format_exc(),
+                )
+        if self.controller_type == ControllerEnum.BPOD:
+            try:
+                self.bpod.close()
+            except Exception:
+                log.error(
+                    "Error closing the Bpod connection",
                     subject=self.subject,
                     exception=traceback.format_exc(),
                 )
@@ -716,8 +728,6 @@ class TaskBase:
                             subject=self.subject,
                             exception=traceback.format_exc(),
                         )
-        if self.controller_type == ControllerEnum.BPOD:
-            self.bpod.close()
         return save, duration, trials, water, settings_str
 
     def save_json(self, run_mode: str) -> str:

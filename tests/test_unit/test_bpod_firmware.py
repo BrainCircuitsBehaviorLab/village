@@ -5,6 +5,7 @@ import struct
 import time
 
 import pytest
+from serial.serialutil import PortNotOpenError
 
 from tests.test_unit.bpod_fakes import VARIANTS, FakeArCOM, make_bpod, module_reply
 from tests.test_unit.bpod_firmware import event_codes, load_state_matrix
@@ -481,6 +482,67 @@ def test_back_returns_to_the_previous_state(recorder, no_sleep):
     assert bpod._current_trial.states == [0, 0, 1, 0, 1]
 
 
+class KillSocket:
+    """The net socket of the trial, with what BpodController.stop sends."""
+
+    def __init__(self) -> None:
+        self.lines = [b"kill", b"s"]
+
+    def readline(self):
+        return self.lines.pop(0) if self.lines else None
+
+
+def test_kill_ends_the_trial_and_keeps_the_connection(recorder, no_sleep):
+    # When the session ends, the trial is stopped and the task thread ends,
+    # but the task's close() can still use the Bpod
+    class Arcom(FakeArCOM):
+        def write_char(self, value):
+            super().write_char(value)
+            if value == "X":  # the firmware ends the trial and sends its end
+                self.feed(trial_end_message(10))
+
+    bpod, _ = make_bpod(VARIANTS["v23 Bpod 2.0-2.5"])
+    arcom = Arcom()
+    bpod._arcom = arcom
+    prepare_trial(bpod, recorder)
+    sma = StateMachine(bpod)
+    sma.add_state("wait", 0, {"Port1In": "exit"}, [])
+    bpod.send_state_machine(sma)
+    arcom.written = bytearray()
+    arcom.feed(bytes([1]) + trial_start_message())
+    bpod.socketin = KillSocket()
+
+    with pytest.raises(SystemExit):
+        bpod.run_state_machine(sma)
+
+    assert bytes(arcom.written) == b"RX"  # run, stopped and not disconnected
+    assert bpod.bpod_com_ready
+    assert len(arcom.replies) == 0  # the end of the stopped trial, discarded
+
+    bnc2 = bpod.hardware.channels.output_channel_names.index("BNC2")
+    bpod.manual_override(bpod_base.ChannelType.OUTPUT, "BNC", 2, 0)
+    assert bytes(arcom.written[2:]) == bytes([ord("O"), bnc2, 0])
+
+
+def test_no_state_machine_runs_after_stop(recorder, no_sleep):
+    # BpodController.stop between trials: the kill is not read by any trial,
+    # and a state machine run afterwards (in the task's close()) would take
+    # it and end the thread it runs in
+    bpod, arcom = make_bpod(VARIANTS["v23 Bpod 2.0-2.5"])
+    prepare_trial(bpod, recorder)
+    bpod.socketin = KillSocket()
+    bpod.skip_all_trials = True
+    sma = StateMachine(bpod)
+    sma.add_state("wait", 0, {"Port1In": "exit"}, [])
+    arcom.written = bytearray()
+
+    bpod.send_state_machine(sma)
+    assert bpod.run_state_machine(sma) is False
+
+    assert len(arcom.written) == 0
+    assert bpod.socketin.lines == [b"kill", b"s"]
+
+
 # ── connection and commands ──────────────────────────────────────────────────
 
 
@@ -519,6 +581,29 @@ def test_bnc_input_override_uses_the_firmware_logic(name, high_value):
         [ord("V"), bnc1, high_value, ord("V"), bnc1, 1 - high_value]
         + [ord("V"), port1, 1]
     )
+
+
+@pytest.mark.parametrize("channel_type", ["INPUT", "OUTPUT"])
+def test_override_of_an_unknown_channel(channel_type):
+    bpod, _ = make_bpod(VARIANTS["v23 Bpod 2.0-2.5"])
+
+    with pytest.raises(
+        bpod_base.BpodErrorException, match="BNC9 is not a valid channel name"
+    ):
+        bpod.manual_override(getattr(bpod_base.ChannelType, channel_type), "BNC", 9, 1)
+
+
+def test_override_with_the_connection_closed():
+    # The real error, not an invalid channel name
+    class ClosedArcom(FakeArCOM):
+        def write_array(self, array):
+            raise PortNotOpenError()
+
+    bpod, _ = make_bpod(VARIANTS["v23 Bpod 2.0-2.5"])
+    bpod._arcom = ClosedArcom()
+
+    with pytest.raises(PortNotOpenError):
+        bpod.manual_override(bpod_base.ChannelType.OUTPUT, "BNC", 2, 0)
 
 
 def test_soft_codes_above_9():
