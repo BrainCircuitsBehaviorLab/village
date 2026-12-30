@@ -107,6 +107,18 @@ class _Edit:
     closed_by_state = False  # closed because the state stopped allowing it
 
 
+def _names_problem(df: pd.DataFrame) -> str:
+    """What is wrong with the names of the subjects table, or "" if nothing:
+    the table cannot be left like that (by hand; it is left when the GUI
+    returns to Main after a time without activity, and it was saved like
+    that)."""
+    if df["name"].duplicated().any():
+        return "There are repeated names in the subjects table."
+    if df["name"].str.strip().eq("").any():
+        return "There are empty names in the subjects table."
+    return ""
+
+
 def _row_subjects(row: pd.Series | None) -> list[str]:
     """Returns the subject a row of the current table belongs to, as a list
     (empty for the tables that are not about a subject)."""
@@ -896,6 +908,10 @@ class Table(QAbstractTableModel):
 class DataLayout(Layout):
     """Layout for interacting with data (tables, videos, plots)."""
 
+    # Returning to Main after a time without activity (discard_changes): the
+    # names of the subjects are not checked
+    leaving_without_asking = False
+
     def __init__(self, window: GuiWindow) -> None:
         """Initializes the DataLayout.
 
@@ -1084,24 +1100,26 @@ class DataLayout(Layout):
             self.page3Layout.update_gui()
 
     def change_layout(self) -> bool:
-        """Checks if the layout can be changed based on current data validity.
-
-        Args:
-            auto (bool, optional): Whether the change is automatic. Defaults to False.
+        """Checks if the layout can be changed based on current data validity:
+        the subjects table cannot be left with repeated or empty names, except
+        when the GUI returns to Main by itself (leaving_without_asking).
 
         Returns:
             bool: True if the layout can be changed, False otherwise.
         """
-        if manager.table == DataTable.SUBJECTS:
-            if self.page1Layout.df["name"].duplicated().any():
-                text = "There are repeated names in the subjects table."
-                QMessageBox.information(self.window, "WARNING", text)
-                return False
-            elif self.page1Layout.df["name"].str.strip().eq("").any():
-                text = "There are empty names in the subjects table."
-                QMessageBox.information(self.window, "WARNING", text)
+        if manager.table == DataTable.SUBJECTS and not self.leaving_without_asking:
+            problem = _names_problem(self.page1Layout.df)
+            if problem:
+                QMessageBox.information(self.window, "WARNING", problem)
                 return False
         return True
+
+    def needs_more_time(self) -> bool:
+        return _Edit.open
+
+    def discard_changes(self) -> bool:
+        self.leaving_without_asking = True
+        return self.cancel_edit()
 
     def on_close(self) -> None:
         """Leaving DATA: the video must not keep playing in the background."""
@@ -1109,7 +1127,7 @@ class DataLayout(Layout):
 
     def is_busy(self) -> bool:
         """True while a video is playing: then the GUI does not return to MAIN
-        after SCREENSAVE_TIME without activity."""
+        until it ends."""
         return (
             self.central_layout.currentWidget() is self.page2
             and self.page2Layout.is_playing()
@@ -2322,6 +2340,10 @@ class DfLayout(Layout):
 class SubjectsLayout(Layout):
     """Standalone layout for the SUBJECTS tab (full-width, no left menu)."""
 
+    # Returning to Main after a time without activity (discard_changes): the
+    # names of the subjects are not checked
+    leaving_without_asking = False
+
     def __init__(self, window: GuiWindow) -> None:
         super().__init__(window)
         self._highlight_nav_button(self.subjects_button)
@@ -2432,15 +2454,18 @@ class SubjectsLayout(Layout):
         return True
 
     def change_layout(self) -> bool:
-        if self.page1Layout.df["name"].duplicated().any():
-            text = "There are repeated names in the subjects table."
-            QMessageBox.information(self.window, "WARNING", text)
-            return False
-        elif self.page1Layout.df["name"].str.strip().eq("").any():
-            text = "There are empty names in the subjects table."
-            QMessageBox.information(self.window, "WARNING", text)
+        problem = _names_problem(self.page1Layout.df)
+        if problem and not self.leaving_without_asking:
+            QMessageBox.information(self.window, "WARNING", problem)
             return False
         return True
+
+    def needs_more_time(self) -> bool:
+        return _Edit.open
+
+    def discard_changes(self) -> bool:
+        self.leaving_without_asking = True
+        return self.cancel_edit()
 
 
 class PlotLayout(Layout):

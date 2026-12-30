@@ -34,5 +34,5 @@ The subjects can be edited, added and deleted at any time, except while a sessio
 - When no subject is in the box, no subject can enter while an edit is open.
 - While a session is running, or while the system waits for the subject to leave the box, every subject can be edited except the one in the box, until it is back home.
 - If the session starts to be saved while an edit is open, the edit is closed and the change is not saved.
-- An edit left open with no user activity for 5 minutes (`SCREENSAVE_TIME`) is closed without saving it.
+- An edit left open with no user activity for 15 minutes (3 times `SCREENSAVE_TIME`) is closed without saving it, and the system returns to `MAIN`.
 ```

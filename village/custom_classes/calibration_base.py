@@ -168,6 +168,16 @@ class CalibrationBase(Collection):
         """
         return True
 
+    def discard_changes(self) -> None:
+        """Called before the GUI returns to Main after a time without activity
+        (then change_layout must not ask anything): discards the values
+        changed and not saved. By default it disables save_button, if the
+        panel has one, as change_layout usually asks only when it is enabled.
+        Override it if change_layout asks something else."""
+        save_button = getattr(self, "save_button", None)
+        if save_button is not None:
+            save_button.setDisabled(True)
+
     def update_status_label_buttons(self) -> None:
         """Delegates status bar update to the parent CalibrationLayout."""
         self.window.layout.update_status_label_buttons()

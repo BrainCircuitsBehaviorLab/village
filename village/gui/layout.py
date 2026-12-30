@@ -624,6 +624,30 @@ class Layout(QGridLayout):
         what it is doing (placeholder base method)."""
         return
 
+    def needs_more_time(self) -> bool:
+        """True if what is done in this view can take long without using the
+        mouse or the keyboard (a calibration, the settings, an edit of a
+        table): the GUI then waits 3 times SCREENSAVE_TIME before returning to
+        Main (see GuiWindow.check_update_chrono)."""
+        return False
+
+    def is_busy(self) -> bool:
+        """True while this view is doing something that ends by itself (a video
+        playing, a calibration running): the GUI does not return to Main until
+        it ends."""
+        return False
+
+    def discard_changes(self) -> bool:
+        """Before returning to Main after a time without activity: discards,
+        without asking, what is being changed in this view, so that
+        change_layout asks nothing.
+
+        Returns:
+            bool: True if it closed windows, which close once this update of the
+            GUI ends: Main is opened on the next one.
+        """
+        return False
+
     def main_button_clicked(self) -> None:
         """Handles main menu button click."""
         if self.change_layout():

@@ -3,10 +3,11 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from PyQt5.QtCore import QEvent, QObjectCleanupHandler, QTimer
-from PyQt5.QtWidgets import QApplication, QWidget
+from PyQt5.QtWidgets import QApplication, QDialog, QWidget
 
 from village.gui.calibration_layout import CalibrationLayout
 from village.gui.data_layout import DataLayout, SubjectsLayout
+from village.gui.idle import return_to_main_if_idle
 from village.gui.main_layout import MainLayout
 from village.gui.monitor_layout import MonitorLayout
 from village.gui.settings_layout import SettingsLayout
@@ -53,6 +54,9 @@ class GuiWindow(QWidget):
 
     def eventFilter(self, source, event) -> bool:
         """Filters events to detect user activity and reset the screensaver timer.
+        A dialog that opens counts too: one opened by the system (an error
+        message) is closed only after the whole time without activity, not as
+        soon as it opens because nobody was there before.
 
         Args:
             source: The object that triggered the event.
@@ -61,7 +65,9 @@ class GuiWindow(QWidget):
         Returns:
             bool: True if event is handled, False otherwise.
         """
-        if event.type() in (QEvent.MouseButtonPress, QEvent.KeyPress, QEvent.Wheel):
+        if event.type() in (QEvent.MouseButtonPress, QEvent.KeyPress, QEvent.Wheel) or (
+            event.type() == QEvent.Show and isinstance(source, QDialog)
+        ):
             self.update_chrono.reset()
         return super().eventFilter(source, event)
 
@@ -139,35 +145,42 @@ class GuiWindow(QWidget):
         self.check_update_chrono()
 
     def check_update_chrono(self) -> None:
-        """Checks if the inactivity timeout has been reached.
+        """Returns to Main after a time without using the mouse or the
+        keyboard, from every view, discarding what is being changed in it: see
+        village/gui/idle.py.
 
-        First, an edit of the tables left open (Data or Subjects) is closed
-        without saving it: started in WAIT, it keeps the state in MANUAL_MODE,
-        so no subject could enter the box while it is open.
-
-        Only the Monitor and Data views return to Main automatically after
-        inactivity (they are the ones that keep working: camera images, tables
-        refreshed every second, videos); every other view stays where it is.
-        Data stays while a video is playing. Also skipped while a modal dialog
-        or popup is open, so tearing down the layout under it cannot orphan it
-        or crash on close. The chrono keeps counting, so the return happens on
-        a later tick once any dialog is closed.
+        The time is SCREENSAVE_TIME, and 3 times longer in Tasks, Calibration
+        and Settings and while a table is being edited. A dialog or popup open
+        is closed first, as if cancelled; Main is opened on a later update, so
+        the layout is not torn down under it.
         """
-        if self.update_chrono.get_seconds() <= self.screensave_time:
-            return
-        if (
-            isinstance(self.layout, DataLayout | SubjectsLayout)
-            and self.layout.cancel_edit()
-        ):
-            return  # its windows close once this tick ends
-        if isinstance(self.layout, DataLayout):
-            if self.layout.is_busy():
-                return
-        elif not isinstance(self.layout, MonitorLayout):
-            return
-        if (
-            QApplication.activeModalWidget() is not None
-            or QApplication.activePopupWidget() is not None
-        ):
-            return
-        self.layout.main_button_clicked()
+        return_to_main_if_idle(
+            self.update_chrono.get_seconds(),
+            self.screensave_time,
+            self.layout,
+            isinstance(self.layout, MainLayout),
+            close_dialogs,
+        )
+
+
+def close_dialogs() -> bool:
+    """Closes the popup and the dialog open, if any, as if cancelled: a
+    question is answered with none of its buttons, so nothing is saved or
+    done.
+
+    Returns:
+        bool: True if one was open.
+    """
+    closed = False
+    popup = QApplication.activePopupWidget()
+    if popup is not None:
+        popup.close()
+        closed = True
+    modal = QApplication.activeModalWidget()
+    if modal is not None:
+        if isinstance(modal, QDialog):
+            modal.reject()
+        else:
+            modal.close()
+        closed = True
+    return closed
