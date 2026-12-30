@@ -1,4 +1,6 @@
-linkify-it-py
+# linkify-it-py 3.0.0 (2026-12-30) removed LinkifyIt.pretest, which the
+# linkify of markdown-it-py (myst-parser) still calls
+linkify-it-py<3
 myst-parser
 nbsphinx
 setuptools-scm
