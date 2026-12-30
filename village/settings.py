@@ -693,11 +693,14 @@ in DATA. Setting a very low value could result in excessive CPU load.""",
         "SCREENSAVE_TIME",
         300,
         int,
-        """The time in seconds after which the system automatically returns from
-the MONITOR or DATA screen to the MAIN screen if there is no user interaction
-(DATA stays open while a video is playing). An edit of the tables left open that
-long is closed without saving it. This helps reduce CPU usage by preventing
-unnecessary processing.""",
+        """The time in seconds without user interaction after which the GUI
+returns to the MAIN screen from any other screen; 3 times longer in TASKS,
+CALIBRATION and SETTINGS and while a table is being edited. What is being changed
+is discarded: settings or calibration values not saved, the edit of a table, and
+an open question, as if cancelled. It waits while a video is playing in DATA or a
+calibration is running. No subject can be detected in TASKS, CALIBRATION or
+SETTINGS, nor while a table is edited: returning to MAIN lets the subjects enter
+the box again. It also reduces CPU usage.""",
     ),
     Setting(
         "CORRIDOR_VIDEO_DURATION",

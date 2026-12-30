@@ -95,6 +95,21 @@ class CalibrationLayout(Layout):
             return self._calibrations[self._current_idx].change_layout()
         return True
 
+    def needs_more_time(self) -> bool:
+        return True
+
+    def is_busy(self) -> bool:
+        return (
+            bool(self._calibrations)
+            and self._calibrations[self._current_idx].task_running()
+        )
+
+    def discard_changes(self) -> bool:
+        if self._calibrations:
+            self._calibrations[self._current_idx].discard_changes()
+        manager.changing_settings = False
+        return False
+
     def update_gui(self) -> None:
         self.update_status_label_buttons()
         if self._calibrations:
