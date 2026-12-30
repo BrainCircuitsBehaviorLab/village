@@ -408,7 +408,15 @@ data-aria-dark="Switch to auto color mode">
 </li>
 </ul>
 </li>
-<li class="toctree-l2"><a class="reference internal" href="../api_generated/village.gui.html">gui</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../api_generated/village.gui.html">gui</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.gui.idle.html">idle</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.gui.idle.idle_limit.html">idle_limit</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.gui.idle.return_to_main_if_idle.html">return_to_main_if_idle</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.gui.idle.View.html">View</a></li>
+</ul>
+</li>
+</ul>
+</li>
 <li class="toctree-l2"><a class="reference internal" href="../api_generated/village.plots.html">plots</a><ul>
 <li class="toctree-l3"><a class="reference internal" href="../api_generated/village.plots.temperatures_plot.html">temperatures_plot</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="../api_generated/village.plots.temperatures_plot.temperatures_plot.html">temperatures_plot</a></li>
@@ -624,7 +632,13 @@ data-aria-dark="Switch to auto color mode">
 <section id="main">
 <h2>MAIN</h2>
 <p><img alt="Main Training village screen" src="../_images/main_screen.webp" /></p>
-<p>The default screen where the Raspberry Pi does not perform any rendering to display videos, although videos continue to be recorded and saved in the background. If the <code class="docutils literal notranslate"><span class="pre">MONITOR</span></code> or the <code class="docutils literal notranslate"><span class="pre">DATA</span></code> screen is left open with no user activity for 5 minutes (<code class="docutils literal notranslate"><span class="pre">SCREENSAVE_TIME</span></code> in <code class="docutils literal notranslate"><span class="pre">SETTINGS</span></code> → <code class="docutils literal notranslate"><span class="pre">ADVANCED</span> <span class="pre">SETTINGS</span></code>), the system automatically returns to this screen, to stop rendering the camera images or refreshing the tables. <code class="docutils literal notranslate"><span class="pre">DATA</span></code> stays open while a video is playing. An edit of the tables (in <code class="docutils literal notranslate"><span class="pre">DATA</span></code> or <code class="docutils literal notranslate"><span class="pre">SUBJECTS</span></code>) left open that long is closed without saving it. The other screens stay open.</p>
+<p>The default screen where the Raspberry Pi does not perform any rendering to display videos, although videos continue to be recorded and saved in the background.</p>
+<p>If any other screen is left open with no user activity (mouse or keyboard) for 5 minutes (<code class="docutils literal notranslate"><span class="pre">SCREENSAVE_TIME</span></code> in <code class="docutils literal notranslate"><span class="pre">SETTINGS</span></code> → <code class="docutils literal notranslate"><span class="pre">ADVANCED</span> <span class="pre">SETTINGS</span></code>), the system automatically returns to this screen. In <code class="docutils literal notranslate"><span class="pre">TASKS</span></code>, <code class="docutils literal notranslate"><span class="pre">CALIBRATION</span></code> and <code class="docutils literal notranslate"><span class="pre">SETTINGS</span></code>, and while a table is being edited (in <code class="docutils literal notranslate"><span class="pre">DATA</span></code> or <code class="docutils literal notranslate"><span class="pre">SUBJECTS</span></code>), the time is 3 times longer (15 minutes), as the work there can take longer. No subject can be detected in those cases, so the system never stays there and the subjects can enter the box again:</p>
+<ul class="simple">
+<li><p>What is being changed is discarded: the settings or calibration values not saved, and the edit of a table.</p></li>
+<li><p>A question or a window left open is closed as if cancelled, also the question of <code class="docutils literal notranslate"><span class="pre">EXIT</span></code>, on any screen.</p></li>
+<li><p>It waits while a video is playing in <code class="docutils literal notranslate"><span class="pre">DATA</span></code> or a calibration is running, and returns when it ends.</p></li>
+</ul>
 </section>
 <hr class="docutils" />
 <section id="monitor">
@@ -738,7 +752,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=338a687b"></script>
+      <script src="../_static/documentation_options.js?v=bc4b6106"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>

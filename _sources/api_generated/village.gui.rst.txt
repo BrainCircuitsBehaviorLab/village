@@ -35,6 +35,7 @@
    data_layout
    gui
    gui_window
+   idle
    layout
    main_layout
    monitor_layout

@@ -1,0 +1,6 @@
+idle\_limit
+===========
+
+.. currentmodule:: village.gui.idle
+
+.. autofunction:: idle_limit

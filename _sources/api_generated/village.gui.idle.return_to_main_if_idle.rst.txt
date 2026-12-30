@@ -1,0 +1,6 @@
+return\_to\_main\_if\_idle
+==========================
+
+.. currentmodule:: village.gui.idle
+
+.. autofunction:: return_to_main_if_idle

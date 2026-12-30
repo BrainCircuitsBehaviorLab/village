@@ -1,0 +1,43 @@
+idle
+====
+
+.. automodule:: village.gui.idle
+   :no-members:
+   :no-undoc-members:
+   :no-inherited-members:
+
+   
+   
+   
+
+   
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+      :toctree:
+      :template: custom_base_template.rst
+   
+      idle_limit
+      return_to_main_if_idle
+   
+   
+
+   
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+      :toctree:
+      :template: custom_class_template.rst
+   
+      View
+   
+   
+
+   
+   
+   
+
+
+

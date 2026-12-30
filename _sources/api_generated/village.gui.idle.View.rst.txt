@@ -1,0 +1,29 @@
+View
+====
+
+.. currentmodule:: village.gui.idle
+
+.. autoclass:: View
+   :members:
+   :show-inheritance:
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+      :no-index:
+   
+      ~View.__init__
+      ~View.discard_changes
+      ~View.is_busy
+      ~View.main_button_clicked
+      ~View.needs_more_time
+   
+   
+
+   
+   
+   
