@@ -15,7 +15,12 @@ Once the GUI is active, a menu will appear at the top with the following screens
 ### MAIN
 ![Main Training village screen](/_static/main_screen.webp)
 
-The default screen where the Raspberry Pi does not perform any rendering to display videos, although videos continue to be recorded and saved in the background. If the `MONITOR` or the `DATA` screen is left open with no user activity for 5 minutes (`SCREENSAVE_TIME` in `SETTINGS` → `ADVANCED SETTINGS`), the system automatically returns to this screen, to stop rendering the camera images or refreshing the tables. `DATA` stays open while a video is playing. An edit of the tables (in `DATA` or `SUBJECTS`) left open that long is closed without saving it. The other screens stay open.
+The default screen where the Raspberry Pi does not perform any rendering to display videos, although videos continue to be recorded and saved in the background.
+
+If any other screen is left open with no user activity (mouse or keyboard) for 5 minutes (`SCREENSAVE_TIME` in `SETTINGS` → `ADVANCED SETTINGS`), the system automatically returns to this screen. In `TASKS`, `CALIBRATION` and `SETTINGS`, and while a table is being edited (in `DATA` or `SUBJECTS`), the time is 3 times longer (15 minutes), as the work there can take longer. No subject can be detected in those cases, so the system never stays there and the subjects can enter the box again:
+- What is being changed is discarded: the settings or calibration values not saved, and the edit of a table.
+- A question or a window left open is closed as if cancelled, also the question of `EXIT`, on any screen.
+- It waits while a video is playing in `DATA` or a calibration is running, and returns when it ends.
 
 ---
 

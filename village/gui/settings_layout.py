@@ -584,6 +584,15 @@ class SettingsLayout(Layout):
         else:
             return True
 
+    def needs_more_time(self) -> bool:
+        return True
+
+    def discard_changes(self) -> bool:
+        self.save_button.setDisabled(True)
+        self._pending.clear()
+        manager.changing_settings = False
+        return False
+
     # ── Settings changed / save / restore ─────────────────────────────────────
 
     def settings_changed(self, value: str = "", key: str = "") -> None:

@@ -68,6 +68,9 @@ class TasksLayout(Layout):
         self.subject_index = 0
         self.draw()
 
+    def needs_more_time(self) -> bool:
+        return True
+
     def draw(self) -> None:
         self.line_edits: dict[str, LineEdit] = {}
         self.tasks_button.setDisabled(True)
