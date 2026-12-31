@@ -19,6 +19,8 @@ writes the grayscale frame (PNG) and the settings and statistics (JSON) to
 --out.
 """
 
+from __future__ import annotations
+
 import argparse
 import json
 import sys
