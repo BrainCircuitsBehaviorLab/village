@@ -290,6 +290,48 @@ sudo sysctl -p
 ```
 
 
+### Synchronizing the Clock (chrony)
+
+chrony sets the clock of the Raspberry Pi with the time from the internet, as `systemd-timesyncd` does (Raspberry Pi OS uses it by default, and chrony replaces it), and it can also give the time to other Raspberry Pis on the network. The [external camera][EXTERNAL_CAMERA] needs it: its Raspberry Pi takes the time from the box Raspberry Pi. In a box without an external camera it is harmless: no Raspberry Pi asks it the time, and its own clock is only corrected more slowly.
+
+1. Install chrony:
+
+```
+sudo apt install -y chrony
+```
+
+2. Open its configuration file:
+
+```
+sudo nano /etc/chrony/chrony.conf
+```
+
+3. Add the following lines at the end of the file, keeping its `pool` lines, so it still takes the time from the internet. Keep every comment on a line of its own, as here: chrony does not start if a line has a comment after its values.
+
+```
+# Other Raspberry Pis of the local network can ask it the time
+allow 10.0.0.0/8
+allow 172.16.0.0/12
+allow 192.168.0.0/16
+# Keeps giving the time if the internet is down
+local stratum 10
+# Corrects the clock slowly
+maxslewrate 500
+```
+
+4. Restart it:
+
+```
+sudo systemctl restart chrony
+```
+
+5. After a minute, check that it has taken the time (the `Leap status` line must say `Normal`):
+
+```
+chronyc tracking
+```
+
+
 ### Grant access to input devices
 
 The touchscreen is read via `evdev`, which requires access to `/dev/input/` devices.
@@ -412,4 +454,5 @@ village
 
 [OS]: https://www.raspberrypi.com/software/
 [IMAGE]: image.md
+[EXTERNAL_CAMERA]: ../devices/external_camera.md
 [UPDATE]: https://www.raspberrypi.com/documentation/computers/os.html

@@ -744,20 +744,29 @@ less than a millisecond over Ethernet (a frame lasts 16.7 ms at 60 fps). It repl
 <code class="docutils literal notranslate"><span class="pre">systemd-timesyncd</span></code>, which Raspberry Pi OS uses to set the time, and it does not change
 how the box Raspberry Pi aligns the Bpod events with its videos.</p>
 <ol class="arabic">
-<li><p>On the <strong>box Raspberry Pi</strong>, install chrony, if it does not have it yet:</p>
+<li><p>On the <strong>box Raspberry Pi</strong>, install chrony, if it does not have it yet, as
+explained in
+<a class="reference internal" href="../resources/software_installation.html#synchronizing-the-clock-chrony"><span class="std std-ref">Synchronizing the Clock</span></a>:</p>
 <div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>chrony
 </span></pre></div>
 </div>
-<p>and add to <code class="docutils literal notranslate"><span class="pre">/etc/chrony/chrony.conf</span></code> (with the network of your Raspberry Pis),
-keeping its <code class="docutils literal notranslate"><span class="pre">pool</span></code> lines, so it still takes the time from the internet:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">allow</span> <span class="mf">192.168.1.0</span><span class="o">/</span><span class="mi">24</span>    <span class="c1"># the network of the Raspberry Pis</span>
-</span><span data-line="2"><span class="n">local</span> <span class="n">stratum</span> <span class="mi">10</span>        <span class="c1"># keeps serving the time if the internet is down</span>
-</span><span data-line="3"><span class="n">maxslewrate</span> <span class="mi">500</span>         <span class="c1"># corrects the clock slowly</span>
+<p>and add to <code class="docutils literal notranslate"><span class="pre">/etc/chrony/chrony.conf</span></code>, keeping its <code class="docutils literal notranslate"><span class="pre">pool</span></code> lines, so it still takes
+the time from the internet:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1"># Other Raspberry Pis of the local network can ask it the time</span>
+</span><span data-line="2"><span class="n">allow</span> <span class="mf">10.0.0.0</span><span class="o">/</span><span class="mi">8</span>
+</span><span data-line="3"><span class="n">allow</span> <span class="mf">172.16.0.0</span><span class="o">/</span><span class="mi">12</span>
+</span><span data-line="4"><span class="n">allow</span> <span class="mf">192.168.0.0</span><span class="o">/</span><span class="mi">16</span>
+</span><span data-line="5"><span class="c1"># Keeps giving the time if the internet is down</span>
+</span><span data-line="6"><span class="n">local</span> <span class="n">stratum</span> <span class="mi">10</span>
+</span><span data-line="7"><span class="c1"># Corrects the clock slowly</span>
+</span><span data-line="8"><span class="n">maxslewrate</span> <span class="mi">500</span>
 </span></pre></div>
 </div>
-<p>Then restart it: <code class="docutils literal notranslate"><span class="pre">sudo</span> <span class="pre">systemctl</span> <span class="pre">restart</span> <span class="pre">chrony</span></code>. These lines are harmless in a box
-without an external camera: no Raspberry Pi asks it the time, and its own clock is
-only corrected more slowly. So they can be in the image of all the boxes.</p>
+<p>Keep every comment on a line of its own: chrony does not start if a line has a
+comment after its values. Then restart it: <code class="docutils literal notranslate"><span class="pre">sudo</span> <span class="pre">systemctl</span> <span class="pre">restart</span> <span class="pre">chrony</span></code>. These
+lines are harmless in a box without an external camera: no Raspberry Pi asks it the
+time, and its own clock is only corrected more slowly. So they can be in the image
+of all the boxes.</p>
 </li>
 <li><p>On the <strong>external Raspberry Pi</strong>, <code class="docutils literal notranslate"><span class="pre">setup_external_camera.sh</span></code> does it: in the same
 file it comments out the lines of the other time sources (<code class="docutils literal notranslate"><span class="pre">pool</span></code>, <code class="docutils literal notranslate"><span class="pre">server</span></code>,
@@ -773,7 +782,7 @@ Raspberry Pi marked with <code class="docutils literal notranslate"><span class=
 (<code class="docutils literal notranslate"><span class="pre">System</span> <span class="pre">time</span></code>).</p></li>
 </ol>
 <p>Other Raspberry Pis on the network are not affected: the external Raspberry Pi only
-asks the server of its <code class="docutils literal notranslate"><span class="pre">server</span></code> line, and the <code class="docutils literal notranslate"><span class="pre">allow</span></code> line only allows others to ask.</p>
+asks the server of its <code class="docutils literal notranslate"><span class="pre">server</span></code> line, and the <code class="docutils literal notranslate"><span class="pre">allow</span></code> lines only allow others to ask.</p>
 <p>At the start of every recording, the external camera reports the state of its clock.
 If it is not synchronized, or it is more than 5 ms away from its source, an alarm is
 sent; the video is recorded anyway.</p>
@@ -979,7 +988,7 @@ or stop its recordings. Do not make it reachable from the internet.</p>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=9b05467d"></script>
+      <script src="../_static/documentation_options.js?v=b142b2fa"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>

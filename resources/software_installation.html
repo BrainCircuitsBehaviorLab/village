@@ -550,6 +550,7 @@ data-aria-dark="Switch to auto color mode">
 <li><a class="reference internal" href="#udev-rules-for-consistent-usb-device-naming">Udev Rules for Consistent USB Device Naming</a></li>
 <li><a class="reference internal" href="#grant-permissions-for-maximum-process-priority">Grant Permissions for Maximum Process Priority</a></li>
 <li><a class="reference internal" href="#adjust-memory-and-disk-cache-behavior">Adjust Memory and Disk Cache Behavior</a></li>
+<li><a class="reference internal" href="#synchronizing-the-clock-chrony">Synchronizing the Clock (chrony)</a></li>
 <li><a class="reference internal" href="#grant-access-to-input-devices">Grant access to input devices</a></li>
 <li><a class="reference internal" href="#keep-new-windows-on-hdmi-1">Keep New Windows on HDMI-1</a></li>
 <li><a class="reference internal" href="#optional-increase-spi-buffer-size-for-led-strip">Optional: Increase SPI buffer size for LED strip</a></li>
@@ -919,6 +920,47 @@ Python environment:</p></li>
 </span></pre></div>
 </div>
 </section>
+<section id="synchronizing-the-clock-chrony">
+<h2>Synchronizing the Clock (chrony)</h2>
+<p>chrony sets the clock of the Raspberry Pi with the time from the internet, as <code class="docutils literal notranslate"><span class="pre">systemd-timesyncd</span></code> does (Raspberry Pi OS uses it by default, and chrony replaces it), and it can also give the time to other Raspberry Pis on the network. The <a class="reference internal" href="../devices/external_camera.html"><span class="std std-doc">external camera</span></a> needs it: its Raspberry Pi takes the time from the box Raspberry Pi. In a box without an external camera it is harmless: no Raspberry Pi asks it the time, and its own clock is only corrected more slowly.</p>
+<ol class="arabic simple">
+<li><p>Install chrony:</p></li>
+</ol>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">sudo</span> <span class="n">apt</span> <span class="n">install</span> <span class="o">-</span><span class="n">y</span> <span class="n">chrony</span>
+</span></pre></div>
+</div>
+<ol class="arabic simple" start="2">
+<li><p>Open its configuration file:</p></li>
+</ol>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">sudo</span> <span class="n">nano</span> <span class="o">/</span><span class="n">etc</span><span class="o">/</span><span class="n">chrony</span><span class="o">/</span><span class="n">chrony</span><span class="o">.</span><span class="n">conf</span>
+</span></pre></div>
+</div>
+<ol class="arabic simple" start="3">
+<li><p>Add the following lines at the end of the file, keeping its <code class="docutils literal notranslate"><span class="pre">pool</span></code> lines, so it still takes the time from the internet. Keep every comment on a line of its own, as here: chrony does not start if a line has a comment after its values.</p></li>
+</ol>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="c1"># Other Raspberry Pis of the local network can ask it the time</span>
+</span><span data-line="2"><span class="n">allow</span> <span class="mf">10.0.0.0</span><span class="o">/</span><span class="mi">8</span>
+</span><span data-line="3"><span class="n">allow</span> <span class="mf">172.16.0.0</span><span class="o">/</span><span class="mi">12</span>
+</span><span data-line="4"><span class="n">allow</span> <span class="mf">192.168.0.0</span><span class="o">/</span><span class="mi">16</span>
+</span><span data-line="5"><span class="c1"># Keeps giving the time if the internet is down</span>
+</span><span data-line="6"><span class="n">local</span> <span class="n">stratum</span> <span class="mi">10</span>
+</span><span data-line="7"><span class="c1"># Corrects the clock slowly</span>
+</span><span data-line="8"><span class="n">maxslewrate</span> <span class="mi">500</span>
+</span></pre></div>
+</div>
+<ol class="arabic simple" start="4">
+<li><p>Restart it:</p></li>
+</ol>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">sudo</span> <span class="n">systemctl</span> <span class="n">restart</span> <span class="n">chrony</span>
+</span></pre></div>
+</div>
+<ol class="arabic simple" start="5">
+<li><p>After a minute, check that it has taken the time (the <code class="docutils literal notranslate"><span class="pre">Leap</span> <span class="pre">status</span></code> line must say <code class="docutils literal notranslate"><span class="pre">Normal</span></code>):</p></li>
+</ol>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">chronyc</span> <span class="n">tracking</span>
+</span></pre></div>
+</div>
+</section>
 <section id="grant-access-to-input-devices">
 <h2>Grant access to input devices</h2>
 <p>The touchscreen is read via <code class="docutils literal notranslate"><span class="pre">evdev</span></code>, which requires access to <code class="docutils literal notranslate"><span class="pre">/dev/input/</span></code> devices.
@@ -1078,7 +1120,7 @@ which should include <code class="docutils literal notranslate"><span class="pre
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=9b05467d"></script>
+      <script src="../_static/documentation_options.js?v=b142b2fa"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
