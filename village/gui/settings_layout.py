@@ -22,6 +22,7 @@ from village.classes.enums import (
     SyncType,
 )
 from village.devices.camera import cam_box, cam_corridor
+from village.devices.external_camera import external_camera
 from village.devices.sound_device import get_sound_devices, match_sound_device_setting
 from village.gui.layout import Layout, LineEdit, TimeEdit, ToggleButton
 from village.manager import manager
@@ -80,7 +81,8 @@ MENU_TOOLTIPS: dict[str, str] = {
         "Behavior controller: BPOD, or OTHER (any other microcontroller, or none)."
     ),
     "CAMERA SETTINGS": (
-        "Camera framerates, resolution, tracking and web view settings."
+        "Camera framerates, resolution, tracking, web view and external camera"
+        " settings."
     ),
     "SOUND SETTINGS": "Soundcard and audio device configuration.",
     "SCREEN SETTINGS": ("Screen or touchscreen configuration for behavioral stimuli."),
@@ -108,6 +110,7 @@ _CONDITIONAL_KEYS: dict[str, str] = {
     "USE_HEAD_FIXED_BOARD": "HEAD FIXED SETTINGS",
     "CORRIDOR_AREA_EXTRA": "ADVANCED SETTINGS",
     "CAM_BOX_STREAM": "CAMERA SETTINGS",
+    "EXTERNAL_CAMERA": "CAMERA SETTINGS",
 }
 
 # Settings hidden unless another setting has a specific value.
@@ -115,6 +118,13 @@ _HIDDEN_UNLESS: dict[str, tuple[str, Any]] = {
     "AREA_EXTRA_HOURS": ("CORRIDOR_AREA_EXTRA", Active.ON),
     "COLOR_EXTRA": ("CORRIDOR_AREA_EXTRA", Active.ON),
     "CAM_BOX_STREAM_PORT": ("CAM_BOX_STREAM", Active.ON),
+    "EXTERNAL_CAMERA_HOST": ("EXTERNAL_CAMERA", Active.ON),
+    "EXTERNAL_CAMERA_PORT": ("EXTERNAL_CAMERA", Active.ON),
+    "EXTERNAL_CAMERA_USER": ("EXTERNAL_CAMERA", Active.ON),
+    "EXTERNAL_CAMERA_FRAMERATE": ("EXTERNAL_CAMERA", Active.ON),
+    "EXTERNAL_CAMERA_RESOLUTION": ("EXTERNAL_CAMERA", Active.ON),
+    "EXTERNAL_CAMERA_EXPOSURE": ("EXTERNAL_CAMERA", Active.ON),
+    "EXTERNAL_CAMERA_GAIN": ("EXTERNAL_CAMERA", Active.ON),
 }
 
 # Enum settings rendered as a combo box instead of a toggle button
@@ -864,6 +874,8 @@ class SettingsLayout(Layout):
 
         cam_corridor.change = True
         cam_box.change = True
+        if not exiting:
+            external_camera.configure()  # EXTERNAL_CAMERA: for its web view
 
         try:
             log.info("Settings modified.")

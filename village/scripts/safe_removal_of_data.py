@@ -7,6 +7,7 @@ from pathlib import Path
 
 import fire
 
+from village.external_camera.server import SUFFIX as EXTERNAL_SUFFIX
 from village.scripts.time_utils import time_utils
 from village.scripts.utils import same_disk, setup_logging
 
@@ -117,11 +118,15 @@ def parse_timestamp_from_filename(filename: str) -> datetime | None:
     Returns:
         datetime | None: The parsed datetime object, or None if parsing fails.
     """
-    # Assuming the timestamp is in the format ..._..._YYYYMMDD_HHMMSS.something
+    # Assuming the timestamp is in the format ..._..._YYYYMMDD_HHMMSS.something,
+    # or ..._YYYYMMDD_HHMMSS_EXTERNAL.something (videos of the external camera),
+    # read as the same name without _EXTERNAL
+    head, external, extension = filename.rpartition(EXTERNAL_SUFFIX + ".")
+    name = head + "." + extension if external else filename
     try:
-        timestamp_str = filename.split("_")[-2] + filename.split("_")[-1].split(".")[0]
+        timestamp_str = name.split("_")[-2] + name.split("_")[-1].split(".")[0]
         return datetime.strptime(timestamp_str, "%Y%m%d%H%M%S")
-    except ValueError:
+    except (ValueError, IndexError):  # IndexError: a name without "_"
         return None
 
 

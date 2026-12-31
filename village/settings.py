@@ -509,6 +509,62 @@ internet.""",
         int,
         "The network port of the web view of the box camera (CAM_BOX_STREAM).",
     ),
+    Setting(
+        "EXTERNAL_CAMERA",
+        "OFF",
+        Active,
+        """Records a second video of every session (for example, of the eye of the
+animal) with a camera connected to another Raspberry Pi on the same network, which
+runs the program of the external camera. Its files are taken to this Raspberry Pi
+after each session, to VIDEOS_DIRECTORY/<subject>/EXTERNAL/, and synchronized with
+the rest of the data. Both Raspberry Pis must have the same time (chrony): see the
+documentation of the external camera.""",
+    ),
+    Setting(
+        "EXTERNAL_CAMERA_HOST",
+        "",
+        str,
+        "The address (IP or hostname) of the Raspberry Pi of the external camera.",
+    ),
+    Setting(
+        "EXTERNAL_CAMERA_PORT",
+        8001,
+        int,
+        """The network port of the program of the external camera (its --port
+option).""",
+    ),
+    Setting(
+        "EXTERNAL_CAMERA_USER",
+        getpass.getuser(),
+        str,
+        """The user of the Raspberry Pi of the external camera, used to take its
+files through SSH.""",
+    ),
+    Setting(
+        "EXTERNAL_CAMERA_FRAMERATE",
+        60,
+        int,
+        "The number of frames per second of the external camera videos.",
+    ),
+    Setting(
+        "EXTERNAL_CAMERA_RESOLUTION",
+        [640, 480],
+        list[int],
+        "The resolution of the external camera videos.",
+    ),
+    Setting(
+        "EXTERNAL_CAMERA_EXPOSURE",
+        0,
+        int,
+        """The exposure time of the external camera, in microseconds; 0 for
+automatic. It cannot be longer than the time between frames (16666 at 60 fps).""",
+    ),
+    Setting(
+        "EXTERNAL_CAMERA_GAIN",
+        0.0,
+        float,
+        "The analogue gain of the external camera; 0 for automatic.",
+    ),
 ]
 
 

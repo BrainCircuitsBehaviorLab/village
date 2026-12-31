@@ -10,6 +10,7 @@ TASK DEVICES
     :maxdepth: 1
 
     devices/camera.md
+    devices/external_camera.md
     devices/sound.md
     devices/screen.md
     devices/led_strip.md
