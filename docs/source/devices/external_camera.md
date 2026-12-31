@@ -109,24 +109,33 @@ less than a millisecond over Ethernet (a frame lasts 16.7 ms at 60 fps). It repl
 `systemd-timesyncd`, which Raspberry Pi OS uses to set the time, and it does not change
 how the box Raspberry Pi aligns the Bpod events with its videos.
 
-1. On the **box Raspberry Pi**, install chrony, if it does not have it yet:
+1. On the **box Raspberry Pi**, install chrony, if it does not have it yet, as
+   explained in
+   [Synchronizing the Clock](../resources/software_installation.md#synchronizing-the-clock-chrony):
 
    ```bash
    sudo apt install chrony
    ```
 
-   and add to `/etc/chrony/chrony.conf` (with the network of your Raspberry Pis),
-   keeping its `pool` lines, so it still takes the time from the internet:
+   and add to `/etc/chrony/chrony.conf`, keeping its `pool` lines, so it still takes
+   the time from the internet:
 
    ```
-   allow 192.168.1.0/24    # the network of the Raspberry Pis
-   local stratum 10        # keeps serving the time if the internet is down
-   maxslewrate 500         # corrects the clock slowly
+   # Other Raspberry Pis of the local network can ask it the time
+   allow 10.0.0.0/8
+   allow 172.16.0.0/12
+   allow 192.168.0.0/16
+   # Keeps giving the time if the internet is down
+   local stratum 10
+   # Corrects the clock slowly
+   maxslewrate 500
    ```
 
-   Then restart it: `sudo systemctl restart chrony`. These lines are harmless in a box
-   without an external camera: no Raspberry Pi asks it the time, and its own clock is
-   only corrected more slowly. So they can be in the image of all the boxes.
+   Keep every comment on a line of its own: chrony does not start if a line has a
+   comment after its values. Then restart it: `sudo systemctl restart chrony`. These
+   lines are harmless in a box without an external camera: no Raspberry Pi asks it the
+   time, and its own clock is only corrected more slowly. So they can be in the image
+   of all the boxes.
 
 2. On the **external Raspberry Pi**, `setup_external_camera.sh` does it: in the same
    file it comments out the lines of the other time sources (`pool`, `server`,
@@ -143,7 +152,7 @@ how the box Raspberry Pi aligns the Bpod events with its videos.
    (`System time`).
 
 Other Raspberry Pis on the network are not affected: the external Raspberry Pi only
-asks the server of its `server` line, and the `allow` line only allows others to ask.
+asks the server of its `server` line, and the `allow` lines only allow others to ask.
 
 At the start of every recording, the external camera reports the state of its clock.
 If it is not synchronized, or it is more than 5 ms away from its source, an alarm is
