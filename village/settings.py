@@ -666,13 +666,13 @@ box_settings = [
 some box components, such as LED stimuli, visible/infrared lighting, and motors.""",
     ),
     Setting(
-        "MOTOR1_BOX", "ON", Active, """Whether box motor 1 is physically present."""
+        "MOTOR1_BOX", "OFF", Active, """Whether box motor 1 is physically present."""
     ),
     Setting(
-        "MOTOR2_BOX", "ON", Active, """Whether box motor 2 is physically present."""
+        "MOTOR2_BOX", "OFF", Active, """Whether box motor 2 is physically present."""
     ),
     Setting(
-        "MOTOR3_BOX", "ON", Active, """Whether box motor 3 is physically present."""
+        "MOTOR3_BOX", "OFF", Active, """Whether box motor 3 is physically present."""
     ),
     Setting(
         "MOTOR4_BOX", "OFF", Active, """Whether box motor 4 is physically present."""
@@ -688,7 +688,7 @@ some box components, such as LED stimuli, visible/infrared lighting, and motors.
     ),
     Setting(
         "VISIBLE_LIGHT_BOX",
-        "ON",
+        "OFF",
         Active,
         """Whether the box's visible light is physically present.""",
     ),
