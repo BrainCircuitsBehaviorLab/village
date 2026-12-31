@@ -33,6 +33,7 @@
 
    camera
    chip
+   external_camera
    gpio
    head_fixed
    led_strip

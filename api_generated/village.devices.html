@@ -153,6 +153,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l4"><a class="reference internal" href="../examples/camera_trigger.html">Camera Trigger Example</a></li>
 </ul>
 </li>
+<li class="toctree-l3"><a class="reference internal" href="../devices/external_camera.html">External Camera</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../devices/sound.html">Sound</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="../examples/sound_functions.html">Sound Functions Example</a></li>
 </ul>
@@ -356,6 +357,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l4"><a class="reference internal" href="village.devices.chip.LED.html">LED</a></li>
 <li class="toctree-l4"><a class="reference internal" href="village.devices.chip.Motor.html">Motor</a></li>
 <li class="toctree-l4"><a class="reference internal" href="village.devices.chip.MotorOld.html">MotorOld</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="village.devices.external_camera.html">external_camera</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="village.devices.external_camera.clock_problem.html">clock_problem</a></li>
+<li class="toctree-l4"><a class="reference internal" href="village.devices.external_camera.ExternalCamera.html">ExternalCamera</a></li>
+<li class="toctree-l4"><a class="reference internal" href="village.devices.external_camera.ExternalCameraError.html">village.devices.external_camera.ExternalCameraError</a></li>
 </ul>
 </li>
 <li class="toctree-l3"><a class="reference internal" href="village.devices.gpio.html">gpio</a><ul>
@@ -606,31 +613,34 @@ data-aria-dark="Switch to auto color mode">
 <tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">chip</span></code></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">gpio</span></code></p></td>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">external_camera</span></code></p></td>
+<td><p>The external camera (EXTERNAL_CAMERA setting): a second Raspberry Pi that records another video of every session, for example of the eye of the animal.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">gpio</span></code></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">head_fixed</span></code></p></td>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">head_fixed</span></code></p></td>
 <td><p>Driver of the head-fixed board: an RP2354 board, connected by USB, that drives the electromagnet that holds the headbar and a servo, and detects the licks on two lickports.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">led_strip</span></code></p></td>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">led_strip</span></code></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">motor_old</span></code></p></td>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">motor_old</span></code></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">optogrid</span></code></p></td>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">optogrid</span></code></p></td>
 <td><p>optogrid.py</p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">scale</span></code></p></td>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">scale</span></code></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">screen</span></code></p></td>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">screen</span></code></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">sound_device</span></code></p></td>
+<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">sound_device</span></code></p></td>
 <td><p></p></td>
 </tr>
-<tr class="row-even"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">temp_sensor</span></code></p></td>
+<tr class="row-odd"><td><p><code class="xref py py-obj docutils literal notranslate"><span class="pre">temp_sensor</span></code></p></td>
 <td><p></p></td>
 </tr>
 </tbody>
@@ -675,7 +685,7 @@ data-aria-dark="Switch to auto color mode">
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=bc4b6106"></script>
+      <script src="../_static/documentation_options.js?v=9b05467d"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>

@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en" data-accent-color="violet" data-content_root="../">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"><title>External Camera - Training village</title><link rel="shortcut icon" href="../_static/favicon.svg"/><link rel="index" title="Index" href="../genindex.html" /><link rel="search" title="Search" href="../search.html" /><link rel="next" title="Sound" href="sound.html" /><link rel="prev" title="camera_trigger.py" href="../examples/camera_trigger.html" />
+      <link rel="canonical" href="https://BrainCircuitsBehaviorLab.github.io/village/devices/external_camera.html" /><script>
+    function setColorMode(t){let e=document.documentElement;e.setAttribute("data-color-mode",t);let a=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches,s=t;"auto"===t&&(s=a?"dark":"light"),"light"===s?(e.classList.remove("dark"),e.classList.add("light")):(e.classList.remove("light"),e.classList.add("dark"))}
+    setColorMode(localStorage._theme||"light");
+  </script><link rel="stylesheet" type="text/css" href="../_static/pygments.css?v=e1a1ceaf" />
+    <link rel="stylesheet" type="text/css" href="../_static/shibuya.css?v=2ceb65ce" />
+    <link rel="stylesheet" type="text/css" href="../_static/sphinx-design.min.css?v=6a604523" />
+    <link media="print" rel="stylesheet" type="text/css" href="../_static/print.css?v=20ff2c19" />
+    <link rel="stylesheet" type="text/css" href="../_static/custom.css?v=5947d73b" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --sy-f-text: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+  --sy-f-heading: "Inter", var(--sy-f-sys), var(--sy-f-cjk), sans-serif;
+}
+</style>
+    
+  <meta property="og:type" content="website"/>
+  <meta property="og:url" content="https://BrainCircuitsBehaviorLab.github.io/village/devices/external_camera.html"/>
+  <meta property="og:title" content="External Camera"/>
+    <meta name="twitter:card" content="summary"/>
+  </head>
+<body><div class="sy-head">
+  <div class="sy-head-blur"></div>
+  <div class="sy-head-inner sy-container mx-auto">
+    <a class="sy-head-brand" href="../index.html">
+      <img class="light-logo" src="../_static/logo_light.svg" alt="village" height="28" loading="lazy" />
+      <img class="dark-logo" src="../_static/logo_dark.svg" alt="village" height="28" loading="lazy" />
+      <strong>village</strong>
+    </a>
+    <div class="sy-head-nav" id="head-nav">
+      <nav class="sy-head-links"><ul><li class="link"><a href="../overview/system.html">Documentation</a></li><li class="link"><a href="../api_index.html">API</a></li><li class="link"><a href="../resources/list_of_parts.html">Resources</a></li><li class="link"><a href="../faq/faq.html">FAQ</a></li></ul></nav>
+      <div class="sy-head-extra flex items-center print:hidden"><form class="searchbox flex items-center" action="../search.html" method="get">
+  <input type="text" name="q" placeholder="Search" />
+  <kbd>/</kbd>
+</form><div class="sy-head-socials">
+  <a href="https://github.com/BrainCircuitsBehaviorLab/village" aria-label="GitHub">
+    <iconify-icon icon="simple-icons:github"></iconify-icon>
+  </a></div></div>
+    </div>
+    <div class="sy-head-actions flex items-center shrink-0 print:hidden"><button class="js-theme theme-switch flex items-center"
+data-aria-auto="Switch to light color mode"
+data-aria-light="Switch to dark color mode"
+data-aria-dark="Switch to auto color mode">
+<i class="i-lucide theme-icon"></i>
+</button><button class="md:hidden flex items-center js-menu" aria-label="Menu" type="button" aria-controls="head-nav" aria-expanded="false">
+        <div class="hamburger">
+          <span class="hamburger_1"></span>
+          <span class="hamburger_2"></span>
+          <span class="hamburger_3"></span>
+        </div>
+      </button>
+    </div>
+  </div>
+</div>
+<div class="sy-page sy-container flex mx-auto">
+  <aside id="lside" class="sy-lside md:w-72 md:shrink-0 print:hidden">
+    <div class="sy-lside-inner md:sticky">
+      <div class="sy-scrollbar p-6">
+        <div class="globaltoc" data-expand-depth="0"><ul class="current">
+<li class="toctree-l1 current"><a class="reference internal" href="../documentation_index.html">DOCUMENTATION</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../overview_index.html">SYSTEM OVERVIEW</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../overview/system.html">Detailed System Description</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../overview/requirements.html">System Requirements</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../preparation_index.html">PREPARATION &amp; SETUP</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../preparation/initial.html">Initial Setup</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../preparation/launching.html">Launching the TV Application</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../preparation/access.html">Remote Access Configuration</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../preparation/telegram.html">Telegram Bot Integration</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../preparation/backup.html">Data Persistence &amp; Backups</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../preparation/heartbeat.html">Remote Heartbeat Monitoring</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../preparation/animal.html">Animal Handling</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../system_operation_index.html">SYSTEM OPERATION</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../system_operation/GUI.html">GUI Overview</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../system_operation/settings.html">System Settings</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../system_operation/subject.html">Subject Management</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../system_operation/manual.html">Manual Task Execution</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../system_operation/corridor.html">Monitor &amp; Hardware Setup</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../system_operation/detection.html">Animal Detection &amp; Tracking</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../system_operation/data_visualization.html">Data Visualization</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../system_operation/data.html">Saved Data and Video</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../system_operation/timing.html">Timing, Clocks &amp; Latencies</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../system_operation/state_machine.html">System Logic (State Machine)</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../calibrations_index.html">CALIBRATIONS</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../calibrations/overview.html">Calibration Overview</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../calibrations/water.html">Water Calibration</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../calibrations/sound.html">Sound Calibration</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../calibrations/camera.html">Camera Calibration</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../calibrations/thresholds.html">Corridor Threshold Calibration</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../calibrations/optogrid.html">OptoGrid Calibration</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../protocol_index.html">PROTOCOL &amp; TASK DESIGN</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../protocols/project_structure.html">Project Structure</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../protocols/creating.html">The Training Protocol</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../examples/training_protocol.html">Training Protocol Example</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../protocols/tasks_bpod.html">Tasks (Bpod)</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../examples/tasks_bpod.html">Tasks Examples</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../examples/bpod_1_habituation.html">bpod_1_habituation.py</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../examples/bpod_2_passive.html">bpod_2_passive.py</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../examples/bpod_3_active.html">bpod_3_active.py</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../examples/bpod_4_center_initiated.html">bpod_4_center_initiated.py</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../examples/bpod_5_introduce_penalty.html">bpod_5_introduce_penalty.py</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../examples/bpod_6_delay.html">bpod_6_delay.py</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../examples/bpod_area2_sound.html">bpod_area2_sound.py</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../examples/bpod_touchscreen.html">bpod_touchscreen.py</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../examples/bpod_global_timer.html">bpod_global_timer.py</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../examples/bpod_outputs_and_events.html">bpod_outputs_and_events.py</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../examples/bpod_purge_ports.html">bpod_purge_ports.py</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../protocols/tasks_arduino.html">Tasks (Arduino)</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../examples/tasks_arduino.html">Tasks Examples</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../examples/village_arduino.html">village_arduino.ino</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../examples/arduino_1_habituation.html">arduino_1_habituation.py</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../examples/arduino_2_passive.html">arduino_2_passive.py</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../examples/arduino_3_active.html">arduino_3_active.py</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../examples/arduino_4_center_initiated.html">arduino_4_center_initiated.py</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../examples/arduino_5_introduce_penalty.html">arduino_5_introduce_penalty.py</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../examples/arduino_6_delay.html">arduino_6_delay.py</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../protocols/tasks_raspberry.html">Tasks (Raspberry Only)</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../examples/tasks_raspberry.html">Tasks Examples</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../examples/raspberry_area1_sound.html">raspberry_area1_sound.py</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../examples/raspberry_stimulus_menu.html">raspberry_stimulus_menu.py</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../protocols/tasks_reference.html">Task Reference</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../protocols/functions.html">Direct Functions</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../examples/direct_functions.html">Direct Functions Example</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2 current"><a class="reference internal" href="../devices_index.html">TASK DEVICES</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="camera.html">Camera</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../examples/camera_draw.html">Camera Draw Example</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../examples/camera_trigger.html">Camera Trigger Example</a></li>
+</ul>
+</li>
+<li class="toctree-l3 current"><a class="current reference internal" href="#">External Camera</a></li>
+<li class="toctree-l3"><a class="reference internal" href="sound.html">Sound</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../examples/sound_functions.html">Sound Functions Example</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="screen.html">Screen &amp; Touchscreen</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../examples/video_functions.html">Video Functions Example</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../examples/touch_trigger.html">Touchscreen Trigger Example</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="led_strip.html">LED Strip</a></li>
+<li class="toctree-l3"><a class="reference internal" href="gpio.html">GPIO</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../examples/gpio_trigger.html">GPIO Trigger Example</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="scale.html">Scale</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../examples/scale_trigger.html">Scale Trigger Example</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="motors.html">Motors</a></li>
+<li class="toctree-l3"><a class="reference internal" href="head_fixed.html">Head-Fixed Board</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../plotting_index.html">PLOTTING</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../protocols/plots.html">Create Custom Plots</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../examples/online_plot.html">Online Plot Example</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../examples/session_plot.html">Session Plot Example</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../examples/subject_plot.html">Subject Plot Example</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../advanced_customization_index.html">ADVANCED CUSTOMIZATION</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../advanced_customization/scheduled.html">Custom Scheduled Actions</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../examples/after_session.html">After Session Example</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../examples/change_cycle.html">Change Cycle Example</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../advanced_customization/telegram_commands.html">Custom Telegram Commands</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../examples/telegram_commands.html">Custom Telegram Example</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../advanced_customization/calibrations.html">Custom Calibrations</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../examples/led_calibration.html">LED Calibration Example</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../advanced_customization/water_calibration_arduino.html">Water Calibration with Arduino</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../advanced_customization/auto.html">Custom AutoNoMouse</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../examples/auto_follow_the_light.html">AutoNoMouse Example</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../advanced_customization/homecage_camera_control.html">Homecage Camera Control</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../troubleshooting_index.html">MAINTENANCE &amp; ALARMS</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../troubleshooting/cleaning.html">Cleaning &amp; Routine Maintenance</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../troubleshooting/alarm.html">Alarm System Overview</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../troubleshooting/troubleshooting.html">Troubleshooting Guide</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../api_index.html">API</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../api_generated/village.calibration.html">calibration</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.calibration.corridor_threshold_detection.html">corridor_threshold_detection</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.calibration.corridor_threshold_detection.area_count.html">area_count</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.calibration.corridor_threshold_detection.scan_video.html">scan_video</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.calibration.corridor_threshold_detection.select_from_grays.html">select_from_grays</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api_generated/village.classes.html">classes</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.classes.calibrations.html">calibrations</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.classes.calibrations.Calibrations.html">Calibrations</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.classes.enums.html">enums</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.classes.enums.Actions.html">Actions</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.classes.enums.Active.html">Active</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.classes.enums.AreaActive.html">AreaActive</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.classes.enums.Color.html">Color</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.classes.enums.ControllerEnum.html">ControllerEnum</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.classes.enums.Cycle.html">Cycle</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.classes.enums.CycleDay.html">CycleDay</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.classes.enums.DataTable.html">DataTable</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.classes.enums.Info.html">Info</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.classes.enums.OldVersion.html">OldVersion</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.classes.enums.PixelType.html">PixelType</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.classes.enums.PullResistor.html">PullResistor</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.classes.enums.Samplerate.html">Samplerate</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.classes.enums.Save.html">Save</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.classes.enums.ScreenActive.html">ScreenActive</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.classes.enums.State.html">State</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.classes.enums.SuperEnum.html">SuperEnum</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.classes.enums.SyncType.html">SyncType</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.classes.null_classes.html">null_classes</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.classes.null_classes.NullBpod.html">NullBpod</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.classes.null_classes.NullCalibrationBase.html">NullCalibrationBase</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.classes.null_classes.NullCamera.html">NullCamera</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.classes.null_classes.NullChip.html">NullChip</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.classes.null_classes.NullCollection.html">NullCollection</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.classes.null_classes.NullGpio.html">NullGpio</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.classes.null_classes.NullHeadFixed.html">NullHeadFixed</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.classes.null_classes.NullLEDStrip.html">NullLEDStrip</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.classes.null_classes.NullMotor.html">NullMotor</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.classes.null_classes.NullScale.html">NullScale</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.classes.null_classes.NullSoftCodeToBpod.html">NullSoftCodeToBpod</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.classes.null_classes.NullSoundDevice.html">NullSoundDevice</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.classes.null_classes.NullStateMachine.html">NullStateMachine</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.classes.null_classes.NullTelegramBot.html">NullTelegramBot</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.classes.null_classes.NullTempSensor.html">NullTempSensor</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.classes.null_classes.NullTouch.html">NullTouch</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.classes.settings_class.html">settings_class</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.classes.settings_class.Setting.html">Setting</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.classes.settings_class.Settings.html">Settings</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api_generated/village.custom_classes.html">custom_classes</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.custom_classes.auto_no_mouse_base.html">auto_no_mouse_base</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.custom_classes.auto_no_mouse_base.AutoNoMouseBase.html">AutoNoMouseBase</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.custom_classes.auto_no_mouse_base.AutonomouseParam.html">AutonomouseParam</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.custom_classes.calibration_task_base.html">calibration_task_base</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.custom_classes.calibration_task_base.CalibrationTaskBase.html">CalibrationTaskBase</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.custom_classes.camera_area_base.html">camera_area_base</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.custom_classes.camera_area_base.CameraAreaBase.html">CameraAreaBase</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.custom_classes.camera_draw_base.html">camera_draw_base</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.custom_classes.camera_draw_base.CameraDrawBase.html">CameraDrawBase</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.custom_classes.camera_trigger_base.html">camera_trigger_base</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.custom_classes.camera_trigger_base.CameraTriggerBase.html">CameraTriggerBase</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.custom_classes.direct_functions_base.html">direct_functions_base</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.custom_classes.direct_functions_base.DirectFunctionsBase.html">DirectFunctionsBase</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.custom_classes.gpio_trigger_base.html">gpio_trigger_base</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.custom_classes.gpio_trigger_base.GpioTriggerBase.html">GpioTriggerBase</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.custom_classes.online_plot_base.html">online_plot_base</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.custom_classes.online_plot_base.OnlinePlotBase.html">OnlinePlotBase</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.custom_classes.scale_trigger_base.html">scale_trigger_base</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.custom_classes.scale_trigger_base.ScaleTriggerBase.html">ScaleTriggerBase</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.custom_classes.session_plot_base.html">session_plot_base</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.custom_classes.session_plot_base.SessionPlotBase.html">SessionPlotBase</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.custom_classes.subject_plot_base.html">subject_plot_base</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.custom_classes.subject_plot_base.SubjectPlotBase.html">SubjectPlotBase</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.custom_classes.task_base.html">task_base</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.custom_classes.task_base.BpodEvent.html">BpodEvent</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.custom_classes.task_base.BpodOutput.html">BpodOutput</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.custom_classes.task_base.TaskBase.html">TaskBase</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.custom_classes.task_base.TaskError.html">village.custom_classes.task_base.TaskError</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.custom_classes.telegram_command_base.html">telegram_command_base</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.custom_classes.telegram_command_base.TelegramCommandBase.html">TelegramCommandBase</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.custom_classes.touch_trigger_base.html">touch_trigger_base</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.custom_classes.touch_trigger_base.TouchTriggerBase.html">TouchTriggerBase</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.custom_classes.training_protocol_base.html">training_protocol_base</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.custom_classes.training_protocol_base.Settings.html">Settings</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.custom_classes.training_protocol_base.TrainingProtocolBase.html">TrainingProtocolBase</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.custom_classes.training_protocol_base.TrainingError.html">village.custom_classes.training_protocol_base.TrainingError</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.custom_classes.water_calibration_task_base.html">water_calibration_task_base</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.custom_classes.water_calibration_task_base.WaterCalibrationTaskBase.html">WaterCalibrationTaskBase</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api_generated/village.devices.html">devices</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.devices.chip.html">chip</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.devices.chip.get_motor.html">get_motor</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.devices.chip.get_motor_if_active.html">get_motor_if_active</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.devices.chip.get_motor_old.html">get_motor_old</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.devices.chip.parse_motor_values.html">parse_motor_values</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.devices.chip.LED.html">LED</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.devices.chip.Motor.html">Motor</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.devices.chip.MotorOld.html">MotorOld</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.devices.external_camera.html">external_camera</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.devices.external_camera.clock_problem.html">clock_problem</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.devices.external_camera.ExternalCamera.html">ExternalCamera</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.devices.external_camera.ExternalCameraError.html">village.devices.external_camera.ExternalCameraError</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.devices.gpio.html">gpio</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.devices.gpio.Gpio.html">Gpio</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.devices.head_fixed.html">head_fixed</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.devices.head_fixed.get_head_fixed.html">get_head_fixed</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.devices.head_fixed.HeadFixed.html">HeadFixed</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.devices.led_strip.html">led_strip</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.devices.led_strip.get_led_strip.html">get_led_strip</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.devices.motor_old.html">motor_old</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.devices.motor_old.angle_to_ns.html">angle_to_ns</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.devices.motor_old.find_pwmchip.html">find_pwmchip</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.devices.motor_old.PwmPin.html">PwmPin</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.devices.optogrid.html">optogrid</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.devices.optogrid.og_connect.html">og_connect</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.devices.optogrid.IMUConfig.html">IMUConfig</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.devices.optogrid.OptoGrid.html">OptoGrid</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.devices.optogrid.OptoSetting.html">OptoSetting</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.devices.scale.html">scale</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.devices.scale.get_scale.html">get_scale</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.devices.scale.Scale.html">Scale</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.devices.screen.html">screen</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.devices.screen.get_screen.html">get_screen</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.devices.screen.VideoWorker.html">VideoWorker</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.devices.sound_device.html">sound_device</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.devices.sound_device.get_sound_device.html">get_sound_device</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.devices.sound_device.get_sound_devices.html">get_sound_devices</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.devices.sound_device.match_sound_device_setting.html">match_sound_device_setting</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.devices.sound_device.SoundDevice.html">SoundDevice</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.devices.temp_sensor.html">temp_sensor</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.devices.temp_sensor.get_temp_sensor.html">get_temp_sensor</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.devices.temp_sensor.TempSensor.html">TempSensor</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api_generated/village.gui.html">gui</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.gui.idle.html">idle</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.gui.idle.idle_limit.html">idle_limit</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.gui.idle.return_to_main_if_idle.html">return_to_main_if_idle</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.gui.idle.View.html">View</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api_generated/village.plots.html">plots</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.plots.temperatures_plot.html">temperatures_plot</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.plots.temperatures_plot.temperatures_plot.html">temperatures_plot</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.plots.weights_plot.html">weights_plot</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.plots.weights_plot.weights_plot.html">weights_plot</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../api_generated/village.scripts.html">scripts</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.scripts.benchmark_ledstrip_latency.html">benchmark_ledstrip_latency</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.scripts.benchmark_ledstrip_latency.main.html">main</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.scripts.camera_stream.html">camera_stream</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.scripts.camera_stream.CameraStream.html">CameraStream</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.scripts.check_gpio_in.html">check_gpio_in</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.scripts.check_gpio_in.default_pull.html">default_pull</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.scripts.check_gpio_in.main.html">main</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.scripts.check_head_fixed.html">check_head_fixed</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.scripts.check_head_fixed.main.html">main</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.scripts.check_head_fixed.open_board.html">open_board</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.scripts.check_head_fixed.ping.html">ping</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.scripts.csv_tail.html">csv_tail</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.scripts.csv_tail.CsvTail.html">CsvTail</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.scripts.error_queue.html">error_queue</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.scripts.global_csv_for_subject.html">global_csv_for_subject</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.scripts.global_csv_for_subject.main.html">main</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.scripts.global_csv_for_subject.order_subject_columns.html">order_subject_columns</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.scripts.global_csv_for_subject.session_datetime.html">session_datetime</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.scripts.log.html">log</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.scripts.log.Log.html">Log</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.scripts.multi_box_sync.html">multi_box_sync</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.scripts.multi_box_sync.deleted_sessions_of_all_boxes.html">deleted_sessions_of_all_boxes</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.scripts.multi_box_sync.mirror_directory.html">mirror_directory</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.scripts.multi_box_sync.run_pass.html">run_pass</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.scripts.multi_box_sync.Destination.html">Destination</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.scripts.multi_box_sync.PassResult.html">PassResult</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.scripts.parse_bpod_messages.html">parse_bpod_messages</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.scripts.parse_bpod_messages.parse_input_to_tuple_override.html">parse_input_to_tuple_override</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.scripts.parse_bpod_messages.parse_output_to_tuple.html">parse_output_to_tuple</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.scripts.parse_bpod_messages.parse_output_to_tuple_override.html">parse_output_to_tuple_override</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.scripts.playground.html">playground</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.scripts.playground.measure_softcode_latency.html">measure_softcode_latency</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.scripts.playground.BpodWithLatencyTest.html">BpodWithLatencyTest</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.scripts.safe_write.html">safe_write</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.scripts.safe_write.write_csv_atomic.html">write_csv_atomic</a></li>
+</ul>
+</li>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.scripts.time_utils.html">time_utils</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.scripts.time_utils.TimeUtils.html">TimeUtils</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../resources_index.html">RESOURCES</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../hardware.html">HARDWARE RESOURCES</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../resources/list_of_parts.html">List of Parts &amp; Design Files</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../resources/hardware.html">Assembly Guide</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../resources/hardware_large.html">Assembly Guide (with Eco-HAB)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../resources/hardware_rats.html">Assembly Guide (Rat Version)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../resources/pinout.html">Pinout &amp; Connections</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../software.html">SOFTWARE RESOURCES</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../resources/software_installation.html">Manual Software Installation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../resources/image.html">Raspberry Pi Disk Image</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../resources/bpod_firmware.html">Custom Bpod Firmware</a></li>
+</ul>
+</li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../faq_index.html">FAQ</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../faq_index2.html">FAQ</a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../faq/faq.html">Frequently Asked Questions</a></li>
+</ul>
+</li>
+</ul>
+</li>
+</ul>
+
+        </div>
+      </div>
+    </div>
+  </aside>
+  <div class="lside-overlay js-menu" role="button" aria-label="Close left sidebar" aria-controls="lside" aria-expanded="false"></div>
+  <aside id="rside" class="sy-rside pb-3 w-64 shrink-0 order-last">
+    <button class="rside-close js-menu xl:hidden" aria-label="Close Table of Contents" type="button" aria-controls="rside" aria-expanded="false">
+      <i class="i-lucide close"></i>
+    </button>
+    <div class="sy-scrollbar sy-rside-inner px-6 xl:top-16 xl:sticky xl:pl-0 pt-6 pb-4"><div class="localtoc"><h3>On this page</h3><ul>
+<li><a class="reference internal" href="#what-you-need">What You Need</a></li>
+<li><a class="reference internal" href="#setting-up-the-external-raspberry-pi">Setting Up the External Raspberry Pi</a></li>
+<li><a class="reference internal" href="#synchronizing-the-clocks-chrony">Synchronizing the Clocks (chrony)</a></li>
+<li><a class="reference internal" href="#letting-the-box-raspberry-pi-take-the-files">Letting the Box Raspberry Pi Take the Files</a></li>
+<li><a class="reference internal" href="#settings">Settings</a></li>
+<li><a class="reference internal" href="#seeing-the-camera-before-recording">Seeing the Camera Before Recording</a></li>
+<li><a class="reference internal" href="#what-happens-in-each-session">What Happens in Each Session</a></li>
+<li><a class="reference internal" href="#files">Files</a></li>
+<li><a class="reference internal" href="#network">Network</a></li>
+</ul>
+</div></div>
+  </aside>
+  <div class="rside-overlay js-menu" role="button" aria-label="Close Table of Contents" aria-controls="rside" aria-expanded="false"></div>
+  <main class="sy-main w-full max-sm:max-w-full print:pt-6">
+<div class="sy-breadcrumbs" role="navigation">
+  <div class="sy-breadcrumbs-inner flex items-center">
+    <div class="md:hidden mr-3">
+      <button class="js-menu" aria-label="Menu" type="button" aria-controls="lside" aria-expanded="false">
+        <i class="i-lucide menu"></i>
+      </button>
+    </div>
+    <ol class="flex-1" itemscope itemtype="https://schema.org/BreadcrumbList"><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../index.html"><span itemprop="name">village</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="1" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../documentation_index.html"><span itemprop="name">DOCUMENTATION</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="2" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <a itemprop="item" href="../devices_index.html"><span itemprop="name">TASK DEVICES</span></a>
+        <span>/</span>
+        <meta itemprop="position" content="3" />
+      </li><li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
+        <strong itemprop="name">External Camera</strong>
+        <meta itemprop="position" content="4" />
+      </li></ol>
+    <div class="xl:hidden ml-1">
+      <button class="js-menu" aria-label="Show table of contents" type="button" aria-controls="rside"
+        aria-expanded="false">
+        <i class="i-lucide outdent"></i>
+      </button>
+    </div>
+  </div>
+</div><div class="flex flex-col break-words justify-between">
+      <div class="relative min-w-0 max-w-6xl px-6 pb-6 pt-8 xl:px-12">
+  <div class="copy-page-wrapper relative pb-4 lg:absolute lg:top-8 lg:right-6 xl:right-12">
+  <div id="copy-page-trigger">
+    <button
+      type="button"
+      class="js-copy px-3 py-1 inline-flex items-center gap-1"
+      data-url="https://BrainCircuitsBehaviorLab.github.io/village/_sources/devices/external_camera.md.txt"
+    >
+      <i class="i-lucide" data-icon="copy"></i>
+      <span>Copy page</span>
+    </button>
+    <button class="js-menu px-2 py-1" type="button" aria-label="More actions"
+      aria-haspopup="menu" aria-expanded="false" aria-controls="copy-page-content">
+      <i class="i-lucide chevron-down"></i>
+    </button>
+  </div>
+  <div id="copy-page-content" role="menu" aria-orientation="vertical" aria-hidden="true">
+    <div role="presentation">
+      <div class="flex flex-col" role="group">
+        <button class="js-copy" type="button" role="menuitem"
+          data-url="https://BrainCircuitsBehaviorLab.github.io/village/_sources/devices/external_camera.md.txt">
+          <span class="iconify-icon">
+            <i class="i-lucide" data-icon="copy"></i>
+          </span>
+          <span>Copy page</span>
+        </button>
+        <a role="menuitem" href="https://BrainCircuitsBehaviorLab.github.io/village/_sources/devices/external_camera.md.txt" target="_blank" rel="nofollow"><iconify-icon icon="bi:markdown"></iconify-icon>
+            <span>View as Markdown</span></a><a role="menuitem" href="https://chatgpt.com/?hints=search&q=Read%20https%3A//BrainCircuitsBehaviorLab.github.io/village/_sources/devices/external_camera.md.txt%20so%20I%20can%20ask%20questions%20about%20it." target="_blank" rel="nofollow">
+          <iconify-icon icon="bi:openai"></iconify-icon>
+          <span>Open in ChatGPT</span>
+        </a><a role="menuitem" href="https://claude.ai/new?q=Read%20https%3A//BrainCircuitsBehaviorLab.github.io/village/_sources/devices/external_camera.md.txt%20so%20I%20can%20ask%20questions%20about%20it." target="_blank" rel="nofollow">
+          <iconify-icon icon="bi:claude"></iconify-icon>
+          <span>Open in Claude</span>
+        </a></div>
+    </div>
+  </div>
+</div><article class="yue" role="main">
+          <section id="external-camera">
+<h1>External Camera</h1>
+<p>The external camera records a second video of every session, for example of the eye
+of the animal to measure its pupil, with a camera connected to <strong>another Raspberry
+Pi</strong> on the same network. The Raspberry Pi of the box tells it when to start and stop,
+the name of the files and the trial that starts, and after the session it takes its
+files and synchronizes them with the rest of the data.</p>
+<p>A second Raspberry Pi is used because the two camera connectors of the box Raspberry
+Pi are already in use (corridor and box cameras), and because recording a third video
+there would take CPU time from the task.</p>
+<hr class="docutils" />
+<section id="what-you-need">
+<h2>What You Need</h2>
+<ul class="simple">
+<li><p><strong>A Raspberry Pi 5</strong> (or 4), connected to the network <strong>by Ethernet</strong>. The Raspberry
+Pi 5 compresses the video in software, as it does with the box cameras: at 640×480
+and 60 fps it takes a small part of its CPU, and it does nothing else. The Raspberry
+Pi 4 compresses it in hardware.</p></li>
+<li><p><strong>A camera supported by picamera2</strong>, connected to its camera connector. For the eye
+of a mouse, choose a camera that sees infrared light (without IR filter, “NoIR”),
+with a narrow field of view (a 12–25 mm lens) so the eye fills the image, and
+preferably monochrome and global shutter (e.g. an OV9281 camera with an M12 lens). A
+wide-angle camera is not suitable: the pupil would be a few pixels wide.</p>
+<ul>
+<li><p>The camera connectors of the Raspberry Pi 5 are smaller (22 pins) than the ones of
+the Raspberry Pi 4 and of most cameras: use a Raspberry Pi 5 camera cable.</p></li>
+<li><p>Cameras not made by Raspberry Pi (like the OV9281) are not detected by
+themselves: add them to <code class="docutils literal notranslate"><span class="pre">/boot/firmware/config.txt</span></code>, as their instructions say
+(for example, <code class="docutils literal notranslate"><span class="pre">camera_auto_detect=0</span></code> and <code class="docutils literal notranslate"><span class="pre">dtoverlay=ov9281,cam0</span></code>), and restart.</p></li>
+</ul>
+</li>
+<li><p><strong>Infrared illumination</strong> (850 nm), which the animal does not see.</p></li>
+</ul>
+</section>
+<hr class="docutils" />
+<section id="setting-up-the-external-raspberry-pi">
+<h2>Setting Up the External Raspberry Pi</h2>
+<p>The simplest way is to start from the <a class="reference internal" href="../resources/image.html"><span class="std std-doc">Training Village image</span></a>,
+or from a copy of the SD card of a box: they already have everything the external
+camera needs.</p>
+<ol class="arabic">
+<li><p>Write the image to the SD card of the external Raspberry Pi and expand its
+partition, as explained in <a class="reference internal" href="../resources/image.html"><span class="std std-doc">Raspberry Pi Disk Image</span></a>.</p>
+<p>Without the image, on a Raspberry Pi with Raspberry Pi OS, clone Training Village
+in <code class="docutils literal notranslate"><span class="pre">~/village</span></code>: the script of the next step installs what is missing.</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">git<span class="w"> </span>clone<span class="w"> </span>https://github.com/BrainCircuitsBehaviorLab/village.git<span class="w"> </span>~/village
+</span></pre></div>
+</div>
+</li>
+<li><p>Connect the camera and run this script, with the address of the box Raspberry Pi:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">bash<span class="w"> </span>~/village/village/external_camera/setup_external_camera.sh<span class="w"> </span>&lt;address<span class="w"> </span>of<span class="w"> </span>the<span class="w"> </span>box<span class="w"> </span>Raspberry<span class="w"> </span>Pi&gt;
+</span></pre></div>
+</div>
+<p>It asks for the password of the user (for <code class="docutils literal notranslate"><span class="pre">sudo</span></code>) and:</p>
+<ul class="simple">
+<li><p>installs what is missing: picamera2, OpenCV, ffmpeg, rsync, chrony and the SSH
+server (nothing, with the image);</p></li>
+<li><p>turns on SSH, so the box Raspberry Pi can take the videos;</p></li>
+<li><p>makes chrony take the time only from the box Raspberry Pi (see
+<a class="reference internal" href="#synchronizing-the-clocks-chrony"><span class="std std-ref">Synchronizing the Clocks</span></a>);</p></li>
+<li><p>creates and starts the <code class="docutils literal notranslate"><span class="pre">external_camera</span></code> service, which runs
+<code class="docutils literal notranslate"><span class="pre">village/external_camera/server.py</span></code> every time the Raspberry Pi starts.</p></li>
+</ul>
+<p>At the end it shows whether the camera was found, and what is left to do on the
+box Raspberry Pi. It can be run again, for example with the address of another
+box. The options written after the address are passed to the program, for example
+<code class="docutils literal notranslate"><span class="pre">--camera</span> <span class="pre">1</span></code>:</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head text-left"><p>Option</p></th>
+<th class="head text-left"><p>Default</p></th>
+<th class="head text-left"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">--directory</span></code></p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">~/external_camera_data</span></code></p></td>
+<td class="text-left"><p>Where the videos are kept until they are taken.</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">--port</span></code></p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">8001</span></code></p></td>
+<td class="text-left"><p>The port of the requests of the box Raspberry Pi (<code class="docutils literal notranslate"><span class="pre">EXTERNAL_CAMERA_PORT</span></code>).</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">--stream-port</span></code></p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">8002</span></code></p></td>
+<td class="text-left"><p>The port of the web view; <code class="docutils literal notranslate"><span class="pre">0</span></code> for no web view.</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">--camera</span></code></p></td>
+<td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">0</span></code></p></td>
+<td class="text-left"><p>The index of the camera.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</li>
+<li><p>Change the password of the user (<code class="docutils literal notranslate"><span class="pre">passwd</span></code>): SSH is on now, and all the Raspberry
+Pis made from the same image have the same password.</p></li>
+<li><p>Open <code class="docutils literal notranslate"><span class="pre">http://&lt;address&gt;:8002</span></code> in a browser of any computer on the same network
+(<code class="docutils literal notranslate"><span class="pre">&lt;address&gt;</span></code> is the address of the external Raspberry Pi, shown by <code class="docutils literal notranslate"><span class="pre">hostname</span> <span class="pre">-I</span></code>)
+to see the camera, and aim and focus it (see
+<a class="reference internal" href="#seeing-the-camera-before-recording"><span class="std std-ref">Seeing the Camera Before Recording</span></a>).</p></li>
+</ol>
+<p><code class="docutils literal notranslate"><span class="pre">systemctl</span> <span class="pre">status</span> <span class="pre">external_camera</span></code> shows whether the program is running, and
+<code class="docutils literal notranslate"><span class="pre">journalctl</span> <span class="pre">-u</span> <span class="pre">external_camera</span></code> its messages.</p>
+<p>Do not open Training Village on the external Raspberry Pi: both programs would use the
+same camera. The program of the external camera is updated with the rest of Training
+Village (<code class="docutils literal notranslate"><span class="pre">git</span> <span class="pre">pull</span></code> in <code class="docutils literal notranslate"><span class="pre">~/village</span></code>, then <code class="docutils literal notranslate"><span class="pre">sudo</span> <span class="pre">systemctl</span> <span class="pre">restart</span> <span class="pre">external_camera</span></code>):
+keep both Raspberry Pis on the same version.</p>
+<p>Both Raspberry Pis need addresses that do not change: the external Raspberry Pi takes
+the time from the box Raspberry Pi, and the box Raspberry Pi finds the external one at
+<code class="docutils literal notranslate"><span class="pre">EXTERNAL_CAMERA_HOST</span></code>. Reserve their IPs in the router, or give them fixed IPs. Their
+names (<code class="docutils literal notranslate"><span class="pre">&lt;name&gt;.local</span></code>) work only if each Raspberry Pi has its own: the ones made from
+the same image have the same name.</p>
+</section>
+<hr class="docutils" />
+<section id="synchronizing-the-clocks-chrony">
+<h2>Synchronizing the Clocks (chrony)</h2>
+<p>The times of the frames of both videos are computed in the same way, from the clock of
+each Raspberry Pi, so both clocks must show the same time. <strong>chrony</strong> keeps the clock
+of the external Raspberry Pi equal to the one of the box Raspberry Pi, usually within
+less than a millisecond over Ethernet (a frame lasts 16.7 ms at 60 fps). It replaces
+<code class="docutils literal notranslate"><span class="pre">systemd-timesyncd</span></code>, which Raspberry Pi OS uses to set the time, and it does not change
+how the box Raspberry Pi aligns the Bpod events with its videos.</p>
+<ol class="arabic">
+<li><p>On the <strong>box Raspberry Pi</strong>, install chrony, if it does not have it yet:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">sudo<span class="w"> </span>apt<span class="w"> </span>install<span class="w"> </span>chrony
+</span></pre></div>
+</div>
+<p>and add to <code class="docutils literal notranslate"><span class="pre">/etc/chrony/chrony.conf</span></code> (with the network of your Raspberry Pis),
+keeping its <code class="docutils literal notranslate"><span class="pre">pool</span></code> lines, so it still takes the time from the internet:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">allow</span> <span class="mf">192.168.1.0</span><span class="o">/</span><span class="mi">24</span>    <span class="c1"># the network of the Raspberry Pis</span>
+</span><span data-line="2"><span class="n">local</span> <span class="n">stratum</span> <span class="mi">10</span>        <span class="c1"># keeps serving the time if the internet is down</span>
+</span><span data-line="3"><span class="n">maxslewrate</span> <span class="mi">500</span>         <span class="c1"># corrects the clock slowly</span>
+</span></pre></div>
+</div>
+<p>Then restart it: <code class="docutils literal notranslate"><span class="pre">sudo</span> <span class="pre">systemctl</span> <span class="pre">restart</span> <span class="pre">chrony</span></code>. These lines are harmless in a box
+without an external camera: no Raspberry Pi asks it the time, and its own clock is
+only corrected more slowly. So they can be in the image of all the boxes.</p>
+</li>
+<li><p>On the <strong>external Raspberry Pi</strong>, <code class="docutils literal notranslate"><span class="pre">setup_external_camera.sh</span></code> does it: in the same
+file it comments out the lines of the other time sources (<code class="docutils literal notranslate"><span class="pre">pool</span></code>, <code class="docutils literal notranslate"><span class="pre">server</span></code>,
+<code class="docutils literal notranslate"><span class="pre">sourcedir</span></code>), adds these ones, and restarts chrony. The original file is kept in
+<code class="docutils literal notranslate"><span class="pre">/etc/chrony/chrony.conf.before-external-camera</span></code>.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">server</span> <span class="o">&lt;</span><span class="n">address</span> <span class="n">of</span> <span class="n">the</span> <span class="n">box</span> <span class="n">Raspberry</span> <span class="n">Pi</span><span class="o">&gt;</span> <span class="n">iburst</span> <span class="n">minpoll</span> <span class="mi">2</span> <span class="n">maxpoll</span> <span class="mi">4</span> <span class="n">prefer</span>
+</span><span data-line="2"><span class="n">maxslewrate</span> <span class="mi">500</span>
+</span></pre></div>
+</div>
+</li>
+<li><p>Check it on the external Raspberry Pi: <code class="docutils literal notranslate"><span class="pre">chronyc</span> <span class="pre">sources</span> <span class="pre">-v</span></code> must show the box
+Raspberry Pi marked with <code class="docutils literal notranslate"><span class="pre">^*</span></code>, and <code class="docutils literal notranslate"><span class="pre">chronyc</span> <span class="pre">tracking</span></code> the current difference
+(<code class="docutils literal notranslate"><span class="pre">System</span> <span class="pre">time</span></code>).</p></li>
+</ol>
+<p>Other Raspberry Pis on the network are not affected: the external Raspberry Pi only
+asks the server of its <code class="docutils literal notranslate"><span class="pre">server</span></code> line, and the <code class="docutils literal notranslate"><span class="pre">allow</span></code> line only allows others to ask.</p>
+<p>At the start of every recording, the external camera reports the state of its clock.
+If it is not synchronized, or it is more than 5 ms away from its source, an alarm is
+sent; the video is recorded anyway.</p>
+</section>
+<hr class="docutils" />
+<section id="letting-the-box-raspberry-pi-take-the-files">
+<h2>Letting the Box Raspberry Pi Take the Files</h2>
+<p>The box Raspberry Pi takes the files through SSH, without a password. On the <strong>box
+Raspberry Pi</strong>, with the user that runs Training Village:</p>
+<div class="highlight-bash notranslate"><div class="highlight"><pre><span></span><span data-line="1">ssh-keygen<span class="w">          </span><span class="c1"># only if it has no key yet (press Enter to the questions)</span>
+</span><span data-line="2">ssh-copy-id<span class="w"> </span>pi@&lt;address<span class="w"> </span>of<span class="w"> </span>the<span class="w"> </span>external<span class="w"> </span>Raspberry<span class="w"> </span>Pi&gt;
+</span></pre></div>
+</div>
+<p>If <code class="docutils literal notranslate"><span class="pre">ssh-copy-id</span></code> says that the identification of the host has changed (the external
+Raspberry Pi was replaced, or its SD card written again), remove the old one with
+<code class="docutils literal notranslate"><span class="pre">ssh-keygen</span> <span class="pre">-R</span> <span class="pre">&lt;address</span> <span class="pre">of</span> <span class="pre">the</span> <span class="pre">external</span> <span class="pre">Raspberry</span> <span class="pre">Pi&gt;</span></code> and run it again.</p>
+</section>
+<hr class="docutils" />
+<section id="settings">
+<h2>Settings</h2>
+<p>In <code class="docutils literal notranslate"><span class="pre">SETTINGS</span></code> → <code class="docutils literal notranslate"><span class="pre">CAMERA</span> <span class="pre">SETTINGS</span></code>, turn on <code class="docutils literal notranslate"><span class="pre">EXTERNAL_CAMERA</span></code>. It records every session
+with a subject, of every task. Its settings are sent to the external camera when
+Training Village starts, every time the settings are saved and at the start of each
+session, so it needs no other configuration.</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head text-left"><p>Setting</p></th>
+<th class="head text-left"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">EXTERNAL_CAMERA_HOST</span></code></p></td>
+<td class="text-left"><p>The address (IP or hostname) of the external Raspberry Pi.</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">EXTERNAL_CAMERA_PORT</span></code></p></td>
+<td class="text-left"><p>The port of its program (<code class="docutils literal notranslate"><span class="pre">--port</span></code>, 8001 by default).</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">EXTERNAL_CAMERA_USER</span></code></p></td>
+<td class="text-left"><p>Its user, used to take the files through SSH.</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">EXTERNAL_CAMERA_FRAMERATE</span></code></p></td>
+<td class="text-left"><p>Frames per second (60 by default).</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">EXTERNAL_CAMERA_RESOLUTION</span></code></p></td>
+<td class="text-left"><p>Resolution of the video (640×480 by default).</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">EXTERNAL_CAMERA_EXPOSURE</span></code></p></td>
+<td class="text-left"><p>Exposure time in microseconds; 0 for automatic. It cannot be longer than the time between frames (16666 at 60 fps).</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">EXTERNAL_CAMERA_GAIN</span></code></p></td>
+<td class="text-left"><p>Analogue gain; 0 for automatic.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
+<hr class="docutils" />
+<section id="seeing-the-camera-before-recording">
+<h2>Seeing the Camera Before Recording</h2>
+<p>To aim and focus the camera, or to check its light, open in a browser of any computer
+on the same network (the box Raspberry Pi too):</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span data-line="1"><span class="n">http</span><span class="p">:</span><span class="o">//&lt;</span><span class="n">address</span> <span class="n">of</span> <span class="n">the</span> <span class="n">external</span> <span class="n">Raspberry</span> <span class="n">Pi</span><span class="o">&gt;</span><span class="p">:</span><span class="mi">8002</span>
+</span></pre></div>
+</div>
+<ul class="simple">
+<li><p>It shows the camera all the time, also when it is not recording: the camera is
+opened when its program starts.</p></li>
+<li><p>It shows the image with the settings of the external camera (exposure, gain,
+resolution and framerate). Training Village sends them when it starts and every
+time the settings are saved, so the effect of a change is seen right away, without
+recording. During a session they are not changed: the new ones are applied when it
+ends.</p></li>
+<li><p>It shows 10 images per second, as JPEG: enough to aim, focus and check the light,
+but the video is recorded in H.264, with all its frames.</p></li>
+<li><p>While its tab is not visible (another tab, a minimized window), it stops, so the
+Raspberry Pi does not compress images that nobody sees. It comes back when the tab is
+shown again.</p></li>
+<li><p>The port of the web view is changed with the <code class="docutils literal notranslate"><span class="pre">--stream-port</span></code> option of
+<code class="docutils literal notranslate"><span class="pre">setup_external_camera.sh</span></code>.</p></li>
+<li><p>If the page does not load, <code class="docutils literal notranslate"><span class="pre">systemctl</span> <span class="pre">status</span> <span class="pre">external_camera</span></code> on the external
+Raspberry Pi shows whether its program is running, and
+<code class="docutils literal notranslate"><span class="pre">journalctl</span> <span class="pre">-u</span> <span class="pre">external_camera</span></code> why not (for example, it does not find the camera).
+With a NoIR camera, a black image usually means no infrared illumination.</p></li>
+</ul>
+</section>
+<hr class="docutils" />
+<section id="what-happens-in-each-session">
+<h2>What Happens in Each Session</h2>
+<ol class="arabic simple">
+<li><p>When the session starts, together with the box camera, the external camera starts
+recording a video with the name of the session plus <code class="docutils literal notranslate"><span class="pre">_EXTERNAL</span></code>.</p></li>
+<li><p>At the start of each trial, it is told the trial number, saved with every frame.</p></li>
+<li><p>When the session ends, it stops and moves its files to its videos folder.</p></li>
+<li><p>In the <code class="docutils literal notranslate"><span class="pre">SYNC</span></code> state, before the usual synchronization, the box Raspberry Pi takes
+the files to <code class="docutils literal notranslate"><span class="pre">data/videos/{subject}/EXTERNAL/</span></code> and removes them from the external
+Raspberry Pi. The usual synchronization then uploads them, and they are deleted
+from the box Raspberry Pi after <code class="docutils literal notranslate"><span class="pre">DAYS_OF_VIDEO_STORAGE</span></code> days, like the box videos.</p></li>
+</ol>
+<p>The requests are sent in the background, so a slow or unreachable external camera
+never stops the task:</p>
+<ul class="simple">
+<li><p><strong>If it cannot start recording</strong> (it is off, not connected, without camera or
+without space), an alarm is sent and the session goes on without its video. The
+alarm is sent only once until it works again; afterwards, the failures are recorded
+as errors in <code class="docutils literal notranslate"><span class="pre">EVENTS</span></code>.</p></li>
+<li><p><strong>If it stops receiving messages while recording</strong> (Training Village was closed in
+the middle of a session), it stops by itself after 5 minutes and keeps the files.</p></li>
+<li><p><strong>If it stops in the middle of a recording</strong> (power cut), the files are kept the
+next time it starts: the frames table up to that moment, and the video, which may
+not be readable.</p></li>
+<li><p><strong>If the files cannot be taken</strong>, they stay in the external Raspberry Pi and are
+taken after the next session.</p></li>
+</ul>
+</section>
+<hr class="docutils" />
+<section id="files">
+<h2>Files</h2>
+<p><code class="docutils literal notranslate"><span class="pre">data/videos/{subject}/EXTERNAL/{filename}_EXTERNAL</span></code> with three extensions, where
+<code class="docutils literal notranslate"><span class="pre">{filename}</span></code> is the name of the session files:</p>
+<ul>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">.mp4</span></code>:</strong> the video (H.264).</p></li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">.csv</span></code>:</strong> one row per frame, with the columns of the table of the box camera:</p>
+<div class="table-wrapper colwidths-auto docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head text-left"><p>Column</p></th>
+<th class="head text-left"><p>Description</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">frame</span></code></p></td>
+<td class="text-left"><p>Frame index, from 1.</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">trial</span></code></p></td>
+<td class="text-left"><p>Trial running during that frame.</p></td>
+</tr>
+<tr class="row-even"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">annotation</span></code></p></td>
+<td class="text-left"><p>Always empty (kept for the same columns as the box camera).</p></td>
+</tr>
+<tr class="row-odd"><td class="text-left"><p><code class="docutils literal notranslate"><span class="pre">timestamp</span></code></p></td>
+<td class="text-left"><p>Capture time of the frame (Unix timestamp).</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</li>
+<li><p><strong><code class="docutils literal notranslate"><span class="pre">.json</span></code>:</strong> the settings of the recording, the camera model, the number of frames,
+and the state of the clock (chrony) when the recording started and stopped.</p></li>
+</ul>
+<p>The <code class="docutils literal notranslate"><span class="pre">timestamp</span></code> is computed as in the box camera, so with the clocks synchronized the
+times of both tables can be compared directly: to find the frame of the external
+camera at a moment of the session (a Bpod event, a frame of the box video), look for
+the row with the closest <code class="docutils literal notranslate"><span class="pre">timestamp</span></code>.</p>
+</section>
+<hr class="docutils" />
+<section id="network">
+<h2>Network</h2>
+<p>All the communication stays in the local network: requests to the external camera
+(TCP, <code class="docutils literal notranslate"><span class="pre">EXTERNAL_CAMERA_PORT</span></code>), SSH to take the files (TCP 22) and chrony (UDP 123).
+If the network of your institution blocks traffic between devices, connect both
+Raspberry Pis with a direct Ethernet cable on a network of their own (the box Raspberry
+Pi then needs a USB Ethernet adapter, as its port is used by the main network).</p>
+<p>The program of the external camera has no password: anyone on the network could start
+or stop its recordings. Do not make it reachable from the internet.</p>
+</section>
+</section>
+
+        </article><button class="back-to-top" type="button">
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8v12z"></path>
+  </svg>
+  <span>Back to top</span>
+</button><div class="navigation flex print:hidden"><div class="navigation-prev">
+    <a href="../examples/camera_trigger.html">
+      <i class="i-lucide chevron-left"></i>
+      <div class="page-info">
+        <span>Previous</span><div class="title">camera_trigger.py</div></div>
+    </a>
+  </div><div class="navigation-next">
+    <a href="sound.html">
+      <div class="page-info">
+        <span>Next</span>
+        <div class="title">Sound</div>
+      </div>
+      <i class="i-lucide chevron-right"></i>
+    </a>
+  </div></div></div>
+    </div>
+  </main>
+</div>
+<footer class="sy-foot">
+  <div class="sy-foot-inner sy-container mx-auto">
+    <div class="sy-foot-reserved md:flex justify-between items-center">
+      <div class="sy-foot-copyright">
+        <p>© <a href="https://braincircuitsbehavior.org">Brain Circuits and Behavior Lab</a></p>
+        <p>Made with <a href="https://www.sphinx-doc.org/">Sphinx</a> and <a href="https://shibuya.lepture.com">Shibuya theme</a>.</p>
+      </div>
+      <div style="font-size: 0.85rem; display: flex; gap: 1.2rem;">
+        <a href="https://github.com/BrainCircuitsBehaviorLab/village">GitHub</a>
+        <span>Contact: <a href="mailto:braincircuitsbehavior@gmail.com">braincircuitsbehavior@gmail.com</a></span>
+      </div>
+    </div>
+  </div>
+</footer>
+      <script src="../_static/documentation_options.js?v=9b05467d"></script>
+      <script src="../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>
+      <script src="../_static/shibuya.js?v=50760d75"></script>
+      <script src="../_static/lightbox.js?v=687af727"></script>
+      <script src="../_static/chatbot-widget.js?v=733c9952"></script></body>
+</html>

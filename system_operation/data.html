@@ -153,6 +153,7 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l4"><a class="reference internal" href="../examples/camera_trigger.html">Camera Trigger Example</a></li>
 </ul>
 </li>
+<li class="toctree-l3"><a class="reference internal" href="../devices/external_camera.html">External Camera</a></li>
 <li class="toctree-l3"><a class="reference internal" href="../devices/sound.html">Sound</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="../examples/sound_functions.html">Sound Functions Example</a></li>
 </ul>
@@ -358,6 +359,12 @@ data-aria-dark="Switch to auto color mode">
 <li class="toctree-l4"><a class="reference internal" href="../api_generated/village.devices.chip.MotorOld.html">MotorOld</a></li>
 </ul>
 </li>
+<li class="toctree-l3"><a class="reference internal" href="../api_generated/village.devices.external_camera.html">external_camera</a><ul>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.devices.external_camera.clock_problem.html">clock_problem</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.devices.external_camera.ExternalCamera.html">ExternalCamera</a></li>
+<li class="toctree-l4"><a class="reference internal" href="../api_generated/village.devices.external_camera.ExternalCameraError.html">village.devices.external_camera.ExternalCameraError</a></li>
+</ul>
+</li>
 <li class="toctree-l3"><a class="reference internal" href="../api_generated/village.devices.gpio.html">gpio</a><ul>
 <li class="toctree-l4"><a class="reference internal" href="../api_generated/village.devices.gpio.Gpio.html">Gpio</a></li>
 </ul>
@@ -547,6 +554,7 @@ data-aria-dark="Switch to auto color mode">
 </li>
 <li><a class="reference internal" href="#video-recordings-frame-data">Video Recordings &amp; Frame Data</a><ul>
 <li><a class="reference internal" href="#box-videos-one-per-session">Box Videos (one per session)</a></li>
+<li><a class="reference internal" href="#external-camera-videos-one-per-session">External Camera Videos (one per session)</a></li>
 <li><a class="reference internal" href="#corridor-videos-continuous">Corridor Videos (continuous)</a></li>
 </ul>
 </li>
@@ -895,6 +903,17 @@ video when the session ends.</p>
 </table>
 </div>
 </section>
+<section id="external-camera-videos-one-per-session">
+<h3>External Camera Videos (one per session)</h3>
+<ul class="simple">
+<li><p><strong>Storage path:</strong> <code class="docutils literal notranslate"><span class="pre">data/videos/{subject}/EXTERNAL/</span></code></p></li>
+<li><p><strong>Filename format:</strong> <code class="docutils literal notranslate"><span class="pre">{subject}_{task}_{timestamp}_EXTERNAL</span></code></p></li>
+<li><p><strong>Only with</strong> <code class="docutils literal notranslate"><span class="pre">EXTERNAL_CAMERA</span></code> ON: a second video of every session, recorded by a
+camera connected to another Raspberry Pi, with the same <code class="docutils literal notranslate"><span class="pre">frame</span></code>, <code class="docutils literal notranslate"><span class="pre">trial</span></code>,
+<code class="docutils literal notranslate"><span class="pre">annotation</span></code> (empty) and <code class="docutils literal notranslate"><span class="pre">timestamp</span></code> columns, and a <code class="docutils literal notranslate"><span class="pre">.json</span></code> file with the settings of
+the recording (see <a class="reference internal" href="../devices/external_camera.html"><span class="std std-doc">External Camera</span></a>).</p></li>
+</ul>
+</section>
 <section id="corridor-videos-continuous">
 <h3>Corridor Videos (continuous)</h3>
 <ul class="simple">
@@ -1085,7 +1104,7 @@ project, which is not synchronized.</p></li>
     </div>
   </div>
 </footer>
-      <script src="../_static/documentation_options.js?v=bc4b6106"></script>
+      <script src="../_static/documentation_options.js?v=9b05467d"></script>
       <script src="../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script data-sd-tabs-storage-prefix="sphinx-design-tab-id-" src="../_static/design-tabs.js?v=fcb327ea"></script>

@@ -1,0 +1,6 @@
+village.devices.external\_camera.ExternalCameraError
+====================================================
+
+.. currentmodule:: village.devices.external_camera
+
+.. autoexception:: ExternalCameraError

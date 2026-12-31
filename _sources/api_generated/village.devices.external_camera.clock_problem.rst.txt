@@ -1,0 +1,6 @@
+clock\_problem
+==============
+
+.. currentmodule:: village.devices.external_camera
+
+.. autofunction:: clock_problem
