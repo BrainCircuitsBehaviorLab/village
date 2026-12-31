@@ -11,5 +11,6 @@ recursive-exclude tests *
 recursive-include resources *.png
 recursive-include resources *.ico
 recursive-include village *.png
+recursive-include village *.sh
 
 prune village/head_fixed_firmware

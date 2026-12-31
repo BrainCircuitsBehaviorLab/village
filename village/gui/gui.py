@@ -7,11 +7,15 @@ from PyQt5.QtGui import QFont, QGuiApplication, QIcon
 from PyQt5.QtWidgets import QApplication
 
 from village.devices.camera import cam_box, cam_corridor
+from village.devices.external_camera import external_camera
 from village.devices.head_fixed import head_fixed
 from village.devices.sound_device import sound_device
 from village.gui.gui_window import GuiWindow
 from village.scripts.log import log
 from village.settings import settings
+
+# how long closing the app waits for the external camera to stop recording
+EXTERNAL_CAMERA_STOP_WAIT_S = 10
 
 
 def log_uncaught_exception(exc_type, exc_value, exc_traceback) -> None:
@@ -72,6 +76,8 @@ class Gui:
         log.end("VILLAGE")
         cam_corridor.stop_recording()
         cam_box.stop_recording()
+        external_camera.stop()
+        external_camera.wait_until_done(EXTERNAL_CAMERA_STOP_WAIT_S)
         cam_corridor.close()
         cam_box.close()
         sound_device.shutdown()
@@ -91,6 +97,8 @@ class Gui:
             pass
         cam_corridor.stop_recording()
         cam_box.stop_recording()
+        external_camera.stop()
+        external_camera.wait_until_done(EXTERNAL_CAMERA_STOP_WAIT_S)
         sound_device.shutdown()
         # The board keeps its state when Village restarts: switch the
         # electromagnet off before

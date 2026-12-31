@@ -50,6 +50,7 @@ from village.devices.chip import (
     visible_light_box,
     visible_light_corridor,
 )
+from village.devices.external_camera import external_camera
 from village.devices.gpio import gpio
 from village.devices.scale import scale_box
 from village.devices.screen import screen
@@ -377,6 +378,7 @@ class Manager:
                 self.task.cam_box.start_recording(
                     self.task.video_path, self.task.video_data_path
                 )
+                external_camera.start(self.task.filename, self.subject.name)
             self.weight = np.nan
             self.task.controller_type = self.controller_type
             self.task.calibrations = self.calibrations
@@ -408,6 +410,7 @@ class Manager:
                 self.cam_box.stop_recording()
             except Exception:
                 pass
+            external_camera.stop()
             return False
 
     def launch_task_calibration(self) -> None:
@@ -465,6 +468,7 @@ class Manager:
                 self.task.cam_box.start_recording(
                     self.task.video_path, self.task.video_data_path
                 )
+                external_camera.start(self.task.filename, self.subject.name)
                 self.task.run_mode = "Auto"
                 self.task.calibrations = self.calibrations
                 self.task.controller_type = self.controller_type
@@ -502,6 +506,7 @@ class Manager:
                 exception=traceback.format_exc(),
                 repeat=True,
             )
+            external_camera.stop()  # if it was started
             return False
 
     def run_task_in_thread(self) -> None:
