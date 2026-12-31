@@ -1,0 +1,6 @@
+same\_disk
+==========
+
+.. currentmodule:: village.scripts.utils
+
+.. autofunction:: same_disk

@@ -1,0 +1,60 @@
+CorridorThresholdCalibration
+============================
+
+.. currentmodule:: village.calibration.corridor_threshold_calibration
+
+.. autoclass:: CorridorThresholdCalibration
+   :members:
+   :show-inheritance:
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+      :no-index:
+   
+      ~CorridorThresholdCalibration.__init__
+      ~CorridorThresholdCalibration.add_entry
+      ~CorridorThresholdCalibration.change_last_entry
+      ~CorridorThresholdCalibration.change_layout
+      ~CorridorThresholdCalibration.check_split_csv
+      ~CorridorThresholdCalibration.convert_df_to_types
+      ~CorridorThresholdCalibration.convert_with_default
+      ~CorridorThresholdCalibration.create_data_collection
+      ~CorridorThresholdCalibration.create_plot
+      ~CorridorThresholdCalibration.df_from_df
+      ~CorridorThresholdCalibration.discard_changes
+      ~CorridorThresholdCalibration.draw
+      ~CorridorThresholdCalibration.get_first_entry
+      ~CorridorThresholdCalibration.get_last_calibration_df
+      ~CorridorThresholdCalibration.get_last_entry
+      ~CorridorThresholdCalibration.get_last_entry_name
+      ~CorridorThresholdCalibration.init_panel
+      ~CorridorThresholdCalibration.is_active
+      ~CorridorThresholdCalibration.replace_row
+      ~CorridorThresholdCalibration.reset
+      ~CorridorThresholdCalibration.run_task
+      ~CorridorThresholdCalibration.save_from_df
+      ~CorridorThresholdCalibration.stop_task
+      ~CorridorThresholdCalibration.task_running
+      ~CorridorThresholdCalibration.update_gui
+      ~CorridorThresholdCalibration.update_status_label_buttons
+      ~CorridorThresholdCalibration.update_where
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+      :no-index:
+   
+      ~CorridorThresholdCalibration.df
+      ~CorridorThresholdCalibration.display_name
+      ~CorridorThresholdCalibration.name
+   
+   

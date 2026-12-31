@@ -1,0 +1,53 @@
+SoundCalibrationTask
+====================
+
+.. currentmodule:: village.calibration.sound_calibration
+
+.. autoclass:: SoundCalibrationTask
+   :members:
+   :show-inheritance:
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+      :no-index:
+   
+      ~SoundCalibrationTask.__init__
+      ~SoundCalibrationTask.after_trial
+      ~SoundCalibrationTask.close
+      ~SoundCalibrationTask.close_trial_without_bpod
+      ~SoundCalibrationTask.concatenate_trial_data
+      ~SoundCalibrationTask.create_paths
+      ~SoundCalibrationTask.create_trial
+      ~SoundCalibrationTask.disconnect_and_save
+      ~SoundCalibrationTask.do_trial
+      ~SoundCalibrationTask.execute_function
+      ~SoundCalibrationTask.get_name
+      ~SoundCalibrationTask.register_controller_event
+      ~SoundCalibrationTask.register_end_trial
+      ~SoundCalibrationTask.register_enter_state
+      ~SoundCalibrationTask.register_raspberry_event
+      ~SoundCalibrationTask.register_start_trial
+      ~SoundCalibrationTask.register_value
+      ~SoundCalibrationTask.run
+      ~SoundCalibrationTask.save_csv
+      ~SoundCalibrationTask.save_json
+      ~SoundCalibrationTask.start
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+      :no-index:
+   
+      ~SoundCalibrationTask.should_stop
+      ~SoundCalibrationTask.system_state
+   
+   

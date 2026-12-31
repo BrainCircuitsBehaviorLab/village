@@ -1,0 +1,6 @@
+is\_subject\_active\_during\_hour
+=================================
+
+.. currentmodule:: village.scripts.utils
+
+.. autofunction:: is_subject_active_during_hour

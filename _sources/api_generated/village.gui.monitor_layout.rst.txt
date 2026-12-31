@@ -1,0 +1,43 @@
+monitor\_layout
+===============
+
+.. automodule:: village.gui.monitor_layout
+   :no-members:
+   :no-undoc-members:
+   :no-inherited-members:
+
+   
+   
+   
+
+   
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+      :toctree:
+      :template: custom_base_template.rst
+   
+      show_motor_edit_dialog
+      show_motor_move_dialog
+   
+   
+
+   
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+      :toctree:
+      :template: custom_class_template.rst
+   
+      LabelButtons
+   
+   
+
+   
+   
+   
+
+
+

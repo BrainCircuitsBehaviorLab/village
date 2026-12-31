@@ -1,0 +1,73 @@
+WaterCalibration
+================
+
+.. currentmodule:: village.calibration.water_calibration
+
+.. autoclass:: WaterCalibration
+   :members:
+   :show-inheritance:
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+      :no-index:
+   
+      ~WaterCalibration.__init__
+      ~WaterCalibration.add_button2_clicked
+      ~WaterCalibration.add_button_clicked
+      ~WaterCalibration.add_entry
+      ~WaterCalibration.all_tests_done
+      ~WaterCalibration.calibrate_button_clicked
+      ~WaterCalibration.calibration_changed
+      ~WaterCalibration.calibration_weighted
+      ~WaterCalibration.change_last_entry
+      ~WaterCalibration.change_layout
+      ~WaterCalibration.check_split_csv
+      ~WaterCalibration.convert_df_to_types
+      ~WaterCalibration.convert_with_default
+      ~WaterCalibration.create_data_collection
+      ~WaterCalibration.create_plot
+      ~WaterCalibration.delete_button_clicked
+      ~WaterCalibration.df_from_df
+      ~WaterCalibration.discard_changes
+      ~WaterCalibration.draw
+      ~WaterCalibration.get_first_entry
+      ~WaterCalibration.get_last_calibration_df
+      ~WaterCalibration.get_last_entry
+      ~WaterCalibration.get_last_entry_name
+      ~WaterCalibration.get_valve_time
+      ~WaterCalibration.init_panel
+      ~WaterCalibration.is_active
+      ~WaterCalibration.ok_button2_clicked
+      ~WaterCalibration.replace_row
+      ~WaterCalibration.reset
+      ~WaterCalibration.run_task
+      ~WaterCalibration.save_button_clicked
+      ~WaterCalibration.save_from_df
+      ~WaterCalibration.stop_button_clicked
+      ~WaterCalibration.stop_task
+      ~WaterCalibration.task_running
+      ~WaterCalibration.test_button_clicked
+      ~WaterCalibration.test_changed
+      ~WaterCalibration.test_weighted
+      ~WaterCalibration.update_gui
+      ~WaterCalibration.update_status_label_buttons
+      ~WaterCalibration.update_where
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+      :no-index:
+   
+      ~WaterCalibration.df
+      ~WaterCalibration.display_name
+   
+   

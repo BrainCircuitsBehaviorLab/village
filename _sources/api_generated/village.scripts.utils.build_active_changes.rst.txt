@@ -1,0 +1,6 @@
+build\_active\_changes
+======================
+
+.. currentmodule:: village.scripts.utils
+
+.. autofunction:: build_active_changes

@@ -1,0 +1,34 @@
+change\_cycle\_base
+===================
+
+.. automodule:: village.custom_classes.change_cycle_base
+   :no-members:
+   :no-undoc-members:
+   :no-inherited-members:
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+      :toctree:
+      :template: custom_class_template.rst
+   
+      ChangeCycleBase
+   
+   
+
+   
+   
+   
+
+
+

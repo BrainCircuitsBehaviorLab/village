@@ -1,0 +1,6 @@
+subject\_active\_every\_hour
+============================
+
+.. currentmodule:: village.scripts.utils
+
+.. autofunction:: subject_active_every_hour

@@ -1,0 +1,34 @@
+water\_calibration
+==================
+
+.. automodule:: village.calibration.water_calibration
+   :no-members:
+   :no-undoc-members:
+   :no-inherited-members:
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+      :toctree:
+      :template: custom_class_template.rst
+   
+      WaterCalibration
+   
+   
+
+   
+   
+   
+
+
+

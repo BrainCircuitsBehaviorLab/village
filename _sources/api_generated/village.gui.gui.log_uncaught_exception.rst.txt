@@ -1,0 +1,6 @@
+log\_uncaught\_exception
+========================
+
+.. currentmodule:: village.gui.gui
+
+.. autofunction:: log_uncaught_exception

@@ -1,0 +1,6 @@
+grid\_dimensions
+================
+
+.. currentmodule:: village.calibration.camera_calibration
+
+.. autofunction:: grid_dimensions

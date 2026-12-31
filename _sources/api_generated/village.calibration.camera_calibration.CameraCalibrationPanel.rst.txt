@@ -1,0 +1,27 @@
+CameraCalibrationPanel
+======================
+
+.. currentmodule:: village.calibration.camera_calibration
+
+.. autoclass:: CameraCalibrationPanel
+   :members:
+   :show-inheritance:
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+      :no-index:
+   
+      ~CameraCalibrationPanel.__init__
+      ~CameraCalibrationPanel.draw
+      ~CameraCalibrationPanel.update_gui
+   
+   
+
+   
+   
+   

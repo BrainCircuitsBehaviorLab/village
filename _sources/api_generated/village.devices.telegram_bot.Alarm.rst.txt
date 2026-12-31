@@ -1,0 +1,28 @@
+Alarm
+=====
+
+.. currentmodule:: village.devices.telegram_bot
+
+.. autoclass:: Alarm
+   :members:
+   :show-inheritance:
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+      :no-index:
+   
+      ~Alarm.__init__
+      ~Alarm.from_dict
+      ~Alarm.text
+      ~Alarm.to_dict
+   
+   
+
+   
+   
+   

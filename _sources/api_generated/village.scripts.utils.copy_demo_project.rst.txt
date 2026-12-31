@@ -1,0 +1,6 @@
+copy\_demo\_project
+===================
+
+.. currentmodule:: village.scripts.utils
+
+.. autofunction:: copy_demo_project

@@ -1,0 +1,67 @@
+CameraCalibration
+=================
+
+.. currentmodule:: village.calibration.camera_calibration
+
+.. autoclass:: CameraCalibration
+   :members:
+   :show-inheritance:
+
+   
+   .. automethod:: __init__
+
+   
+   .. rubric:: Methods
+
+   .. autosummary::
+      :no-index:
+   
+      ~CameraCalibration.__init__
+      ~CameraCalibration.add_entry
+      ~CameraCalibration.calibrate_in_thread
+      ~CameraCalibration.change_last_entry
+      ~CameraCalibration.change_layout
+      ~CameraCalibration.check_split_csv
+      ~CameraCalibration.clear
+      ~CameraCalibration.convert_df_to_types
+      ~CameraCalibration.convert_with_default
+      ~CameraCalibration.create_data_collection
+      ~CameraCalibration.create_plot
+      ~CameraCalibration.df_from_df
+      ~CameraCalibration.discard_changes
+      ~CameraCalibration.draw
+      ~CameraCalibration.get_first_entry
+      ~CameraCalibration.get_last_calibration_df
+      ~CameraCalibration.get_last_entry
+      ~CameraCalibration.get_last_entry_name
+      ~CameraCalibration.init_panel
+      ~CameraCalibration.is_active
+      ~CameraCalibration.matches_image_size
+      ~CameraCalibration.process_frame
+      ~CameraCalibration.replace_row
+      ~CameraCalibration.reset
+      ~CameraCalibration.run_task
+      ~CameraCalibration.save
+      ~CameraCalibration.save_from_df
+      ~CameraCalibration.stop_task
+      ~CameraCalibration.task_running
+      ~CameraCalibration.update_gui
+      ~CameraCalibration.update_status_label_buttons
+      ~CameraCalibration.update_where
+   
+   
+
+   
+   
+   .. rubric:: Attributes
+
+   .. autosummary::
+      :no-index:
+   
+      ~CameraCalibration.df
+      ~CameraCalibration.display_name
+      ~CameraCalibration.n_detected
+      ~CameraCalibration.name
+      ~CameraCalibration.spacing_px
+   
+   

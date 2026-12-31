@@ -1,0 +1,6 @@
+cell\_text
+==========
+
+.. currentmodule:: village.scripts.utils
+
+.. autofunction:: cell_text

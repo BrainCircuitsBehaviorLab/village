@@ -1,0 +1,42 @@
+gui
+===
+
+.. automodule:: village.gui.gui
+   :no-members:
+   :no-undoc-members:
+   :no-inherited-members:
+
+   
+   
+   
+
+   
+   
+   .. rubric:: Functions
+
+   .. autosummary::
+      :toctree:
+      :template: custom_base_template.rst
+   
+      log_uncaught_exception
+   
+   
+
+   
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+      :toctree:
+      :template: custom_class_template.rst
+   
+      Gui
+   
+   
+
+   
+   
+   
+
+
+

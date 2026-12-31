@@ -1,0 +1,34 @@
+﻿manager
+=======
+
+.. automodule:: village.manager
+   :no-members:
+   :no-undoc-members:
+   :no-inherited-members:
+
+   
+   
+   
+
+   
+   
+   
+
+   
+   
+   .. rubric:: Classes
+
+   .. autosummary::
+      :toctree:
+      :template: custom_class_template.rst
+   
+      Manager
+   
+   
+
+   
+   
+   
+
+
+

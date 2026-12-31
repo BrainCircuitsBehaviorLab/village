@@ -1,0 +1,6 @@
+decode\_exposure\_setting
+=========================
+
+.. currentmodule:: village.devices.camera
+
+.. autofunction:: decode_exposure_setting

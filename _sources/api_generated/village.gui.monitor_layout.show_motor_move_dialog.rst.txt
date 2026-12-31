@@ -1,0 +1,6 @@
+show\_motor\_move\_dialog
+=========================
+
+.. currentmodule:: village.gui.monitor_layout
+
+.. autofunction:: show_motor_move_dialog
